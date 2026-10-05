@@ -12,6 +12,7 @@ FRAME_SCHEMA: dict[str, dict[str, Any]] = {
     "mac_address": {"start": 81, "size": 6},
     # Le hostname est géré dynamiquement par recherche de "STPlug_" mais configuré ici pour la forme
     "hostname": {"start_with": b"STPlug_", "size": 15},
+    "is_on": {"start": 135, "size": 1},
 }
 
 
@@ -21,6 +22,7 @@ class UnknownField(BaseModel):
     start: int
     end: int
     size: int
+    previous_field: str | None = None
     hex_data: str
     ascii_preview: str
 
@@ -37,6 +39,7 @@ class SmartPlugFrame(BaseModel):
     hostname: str
     ip_address: IPv4Address
     mac_address: str
+    is_on: bool
     checksum: str
     unknown_blocks: list[UnknownField] = []
 
@@ -57,7 +60,7 @@ class SmartPlugFrame(BaseModel):
             cursor += length
             return chunk
 
-        def skip_to(target_idx: int) -> None:
+        def skip_to(target_idx: int, previous_field: str | None = None) -> None:
             """Saute jusqu'à l'index cible en enregistrant tout l'écart dans les blocs inconnus."""
             nonlocal cursor
             if target_idx > cursor:
@@ -67,6 +70,7 @@ class SmartPlugFrame(BaseModel):
                         start=cursor,
                         end=target_idx,
                         size=target_idx - cursor,
+                        previous_field=previous_field,
                         hex_data=raw_chunk.hex().upper(),
                         ascii_preview="".join([chr(b) if 32 <= b < 127 else "." for b in raw_chunk]),
                     )
@@ -80,17 +84,17 @@ class SmartPlugFrame(BaseModel):
 
         # --- Device Name ---
         cfg = FRAME_SCHEMA["device_name"]
-        skip_to(cfg["start"])
+        skip_to(cfg["start"], "timestamp")
         device_name = consume(cfg["size"]).rstrip(b"\x00").decode("utf-8", errors="ignore")
 
         # --- IP Address ---
         cfg = FRAME_SCHEMA["ip_address"]
-        skip_to(cfg["start"])
+        skip_to(cfg["start"], "device_name")
         ip_address = IPv4Address(consume(cfg["size"]))
 
         # --- MAC Address ---
         cfg = FRAME_SCHEMA["mac_address"]
-        skip_to(cfg["start"])
+        skip_to(cfg["start"], "ip_address")
         mac_bytes = consume(cfg["size"])
         raw_mac = mac_bytes.hex().upper()
         mac_address = ":".join(raw_mac[i : i + 2] for i in range(0, 12, 2)) if len(raw_mac) == 12 else raw_mac
@@ -99,12 +103,17 @@ class SmartPlugFrame(BaseModel):
         cfg = FRAME_SCHEMA["hostname"]
         host_idx = data.find(cfg["start_with"], cursor)
         if host_idx != -1:
-            skip_to(host_idx)
+            skip_to(host_idx, "mac_address")
         hostname = consume(cfg["size"]).rstrip(b"\x00").decode("utf-8", errors="ignore")
+
+        # --- Is On (État allumé/éteint) ---
+        cfg = FRAME_SCHEMA["is_on"]
+        skip_to(cfg["start"], "hostname")
+        is_on = bool(int.from_bytes(consume(cfg["size"]), byteorder="little"))
 
         # --- Checksum final ---
         checksum_pos = len(data) - 4
-        skip_to(checksum_pos)
+        skip_to(checksum_pos, "is_on")
         checksum = consume(4).hex().upper()
 
         return cls(
@@ -114,6 +123,7 @@ class SmartPlugFrame(BaseModel):
             hostname=hostname,
             ip_address=ip_address,
             mac_address=mac_address,
+            is_on=is_on,
             checksum=checksum,
             unknown_blocks=unknown_blocks,
         )

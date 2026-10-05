@@ -31,7 +31,7 @@ def listen_smart_plug() -> None:
                 sys.exit(0)
             except ValueError as e:
                 # Ignore ou log les trames trop courtes / invalides
-                print(f"Trame ignorée de {addr[0]} : {e}")
+                print(f"Trame ignorée de {addr[0]} : {e}")  # pyright: ignore[reportPossiblyUnboundVariable]
             except Exception as e:
                 print(f"Erreur de traitement : {e}")
 
