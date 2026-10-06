@@ -13,6 +13,7 @@ FRAME_SCHEMA: dict[str, dict[str, Any]] = {
     # Le hostname est géré dynamiquement par recherche de "STPlug_" mais configuré ici pour la forme
     "hostname": {"start_with": b"STPlug_", "size": 15},
     "is_on": {"start": 135, "size": 1},
+    "checksum": {"start": -4, "size": 4},
 }
 
 
@@ -31,9 +32,7 @@ class SmartPlugFrame(BaseModel):
     """Modèle de données pour représenter une trame de prise intelligente."""
 
     raw_data: str
-    # magic_bytes: str
-    # packet_counter: int
-    # system_flags: str
+
     timestamp: datetime
     device_name: str
     hostname: str
@@ -41,6 +40,7 @@ class SmartPlugFrame(BaseModel):
     mac_address: str
     is_on: bool
     checksum: str
+
     unknown_blocks: list[UnknownField] = []
 
     @classmethod
@@ -63,6 +63,10 @@ class SmartPlugFrame(BaseModel):
         def skip_to(target_idx: int, previous_field: str | None = None) -> None:
             """Saute jusqu'à l'index cible en enregistrant tout l'écart dans les blocs inconnus."""
             nonlocal cursor
+
+            if target_idx < 0:
+                target_idx = len(data) + target_idx  # Gestion des index négatifs pour le checksum
+
             if target_idx > cursor:
                 raw_chunk = data[cursor:target_idx]
                 unknown_blocks.append(
@@ -112,9 +116,9 @@ class SmartPlugFrame(BaseModel):
         is_on = bool(int.from_bytes(consume(cfg["size"]), byteorder="little"))
 
         # --- Checksum final ---
-        checksum_pos = len(data) - 4
-        skip_to(checksum_pos, "is_on")
-        checksum = consume(4).hex().upper()
+        cfg = FRAME_SCHEMA["checksum"]
+        skip_to(cfg["start"], "is_on")
+        checksum = consume(cfg["size"]).hex().upper()
 
         return cls(
             raw_data=data.hex().upper(),

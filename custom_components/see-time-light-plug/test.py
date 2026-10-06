@@ -24,7 +24,7 @@ def listen_smart_plug() -> None:
                 parsed_frame = SmartPlugFrame.from_raw_data(data)
 
                 print(f"\n--- Trame reçue de {addr[0]}:{addr[1]} ---")
-                print(parsed_frame.model_dump_json(indent=2))
+                print(parsed_frame.model_dump_json(indent=2, exclude={"unknown_blocks"}))
 
             except KeyboardInterrupt:
                 print("\n[*] Arrêt du script.")
@@ -35,7 +35,7 @@ def listen_smart_plug() -> None:
             except Exception as e:
                 print(f"Erreur de traitement : {e}")
 
-            sys.exit(0)
+            # sys.exit(0)
 
 
 if __name__ == "__main__":
