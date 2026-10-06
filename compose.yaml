@@ -1,0 +1,25 @@
+networks:
+  default:
+    name: see-time-light-plug-homeassistant_default
+    driver: bridge
+
+volumes:
+  ha_venv:
+  ha_config:
+
+services:
+  see-time-light-plug-homeassistant:
+    container_name: see-time-light-plug-homeassistant
+    build:
+      context: .
+      target: dev
+    restart: on-failure
+    networks:
+      default:
+    ports:
+      - 80:80
+    volumes:
+      - .:/app
+      - ha_venv:/app/.venv
+      - ha_config:/config
+      - ./custom_components/see_time_light_plug:/config/custom_components/see_time_light_plug:ro

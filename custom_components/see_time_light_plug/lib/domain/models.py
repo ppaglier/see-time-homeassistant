@@ -6,14 +6,18 @@ from pydantic import BaseModel
 
 # Configuration centralisée des champs connus de la trame
 FRAME_SCHEMA: dict[str, dict[str, Any]] = {
-    "timestamp": {"start": 24, "size": 4},
-    "device_name": {"start": 42, "size": 32},
-    "ip_address": {"start": 77, "size": 4},
-    "mac_address": {"start": 81, "size": 6},
-    # Le hostname est géré dynamiquement par recherche de "STPlug_" mais configuré ici pour la forme
-    "hostname": {"start_with": b"STPlug_", "size": 15},
-    "is_on": {"start": 135, "size": 1},
-    "checksum": {"start": -4, "size": 4},
+    "magic_number": {"start": 0, "size": 2},  # 0 -> 1
+    "data_length": {"start": 2, "size": 2},  # 2 -> 3
+    "uptime_ticks": {"start": 12, "size": 2},  # 12 -> 13
+    "timestamp": {"start": 24, "size": 4},  # 24 -> 27
+    "device_name": {"start": 42, "size": 32},  # 42 -> 73
+    "sharing_disabled": {"start": 76, "size": 1},  # 76 -> 76
+    "ip_address": {"start": 77, "size": 4},  # 77 -> 80
+    "mac_address": {"start": 81, "size": 6},  # 81 -> 86
+    "hostname": {"start": 96, "size": 15, "start_with": b"STPlug_"},  # 96 -> 110
+    "is_on": {"start": 135, "size": 1},  # 135 -> 135
+    "power": {"start": 143, "size": 3},  # 143 -> 145
+    "checksum": {"start": -4, "size": 4},  # data_length -> data_length-4 (les 4 derniers octets)
 }
 
 
@@ -33,12 +37,17 @@ class SmartPlugFrame(BaseModel):
 
     raw_data: str
 
+    magic_number: str
+    data_length: int
+    uptime_ticks: int
     timestamp: datetime
     device_name: str
     hostname: str
+    sharing_disabled: bool
     ip_address: IPv4Address
     mac_address: str
     is_on: bool
+    power: float
     checksum: str
 
     unknown_blocks: list[UnknownField] = []
@@ -81,9 +90,27 @@ class SmartPlugFrame(BaseModel):
                 )
                 cursor = target_idx
 
+        # --- Magic Number ---
+        cfg = FRAME_SCHEMA["magic_number"]
+        skip_to(cfg["start"])
+        magic_number = consume(cfg["size"]).hex().upper()
+
+        # --- Data Length ---
+        cfg = FRAME_SCHEMA["data_length"]
+        skip_to(cfg["start"], "magic_number")
+        data_length = int.from_bytes(consume(cfg["size"]), byteorder="little")
+
+        if data_length != len(data):
+            raise ValueError(f"Longueur de trame incohérente : {data_length} attendu, {len(data)} reçu.")
+
+        # --- Uptime Ticks ---
+        cfg = FRAME_SCHEMA["uptime_ticks"]
+        skip_to(cfg["start"], "data_length")
+        uptime_ticks = int.from_bytes(consume(cfg["size"]), byteorder="little")
+
         # --- Timestamp ---
         cfg = FRAME_SCHEMA["timestamp"]
-        skip_to(cfg["start"])
+        skip_to(cfg["start"], "uptime_ticks")
         timestamp = datetime.fromtimestamp(int.from_bytes(consume(cfg["size"]), byteorder="little"))
 
         # --- Device Name ---
@@ -91,9 +118,14 @@ class SmartPlugFrame(BaseModel):
         skip_to(cfg["start"], "timestamp")
         device_name = consume(cfg["size"]).rstrip(b"\x00").decode("utf-8", errors="ignore")
 
+        # --- Sharing Enabled ---
+        cfg = FRAME_SCHEMA["sharing_disabled"]
+        skip_to(cfg["start"], "device_name")
+        sharing_disabled = bool(int.from_bytes(consume(cfg["size"]), byteorder="little"))
+
         # --- IP Address ---
         cfg = FRAME_SCHEMA["ip_address"]
-        skip_to(cfg["start"], "device_name")
+        skip_to(cfg["start"], "sharing_disabled")
         ip_address = IPv4Address(consume(cfg["size"]))
 
         # --- MAC Address ---
@@ -103,11 +135,16 @@ class SmartPlugFrame(BaseModel):
         raw_mac = mac_bytes.hex().upper()
         mac_address = ":".join(raw_mac[i : i + 2] for i in range(0, 12, 2)) if len(raw_mac) == 12 else raw_mac
 
-        # --- Hostname (Recherche dynamique via marqueur) ---
+        # --- Hostname ---
         cfg = FRAME_SCHEMA["hostname"]
-        host_idx = data.find(cfg["start_with"], cursor)
-        if host_idx != -1:
-            skip_to(host_idx, "mac_address")
+        host_idx = cfg["start"]
+        start_with_index = data.find(cfg["start_with"], cursor)
+        if start_with_index != host_idx:
+            print(
+                f"DEBUG: Hostname marker found at index {start_with_index}, expected {cfg['start']}. Adjusting cursor."
+            )
+            host_idx = start_with_index
+        skip_to(host_idx, "mac_address")
         hostname = consume(cfg["size"]).rstrip(b"\x00").decode("utf-8", errors="ignore")
 
         # --- Is On (État allumé/éteint) ---
@@ -115,28 +152,30 @@ class SmartPlugFrame(BaseModel):
         skip_to(cfg["start"], "hostname")
         is_on = bool(int.from_bytes(consume(cfg["size"]), byteorder="little"))
 
+        # --- Power (Puissance instantanée en Watts) ---
+        cfg = FRAME_SCHEMA["power"]
+        skip_to(cfg["start"], "is_on")
+        raw_power = int.from_bytes(consume(cfg["size"]), byteorder="little")
+        power = raw_power / 1000.0  # Conversion de mW à W
+
         # --- Checksum final ---
         cfg = FRAME_SCHEMA["checksum"]
-        skip_to(cfg["start"], "is_on")
+        skip_to(cfg["start"], "power")
         checksum = consume(cfg["size"]).hex().upper()
 
         return cls(
             raw_data=data.hex().upper(),
+            magic_number=magic_number,
+            data_length=data_length,
+            uptime_ticks=uptime_ticks,
             timestamp=timestamp,
             device_name=device_name,
             hostname=hostname,
+            sharing_disabled=sharing_disabled,
             ip_address=ip_address,
             mac_address=mac_address,
             is_on=is_on,
+            power=power,
             checksum=checksum,
             unknown_blocks=unknown_blocks,
         )
-
-
-# --- Exemple d'utilisation ---
-if __name__ == "__main__":
-    raw_frame = "FEF09F0004000200000000005F13010000005A2420000000F20DC46A00000000000000000000F0FE0C00507269736520636F6E6E656374C3A90000000000000000000000000000000000010200C0A8014668C63A9883ED0000000000000003025354506C75675F3833454400000000000000000000000000000000000000000002040000150003010000000000000000000000000000000000000090E4E658"  # noqa: E501
-
-    data = bytes.fromhex(raw_frame.replace(" ", ""))
-    parsed_data = SmartPlugFrame.from_raw_data(data)
-    print(parsed_data.model_dump_json(indent=2))
