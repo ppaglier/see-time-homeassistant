@@ -17,10 +17,10 @@ jobs:
       - name: ZIP the integration directory
         shell: "bash"
         run: |
-          cd "${{ github.workspace }}/custom_components/see_time_light_plug"
+          cd "${{ github.workspace }}/custom_components/see_time"
           zip see-time-homeassistant.zip -r ./
 
       - name: Upload the ZIP file to the release
         uses: softprops/action-gh-release@v3
         with:
-          files: ${{ github.workspace }}/custom_components/see_time_light_plug/see-time-homeassistant.zip
+          files: ${{ github.workspace }}/custom_components/see_time/see-time-homeassistant.zip

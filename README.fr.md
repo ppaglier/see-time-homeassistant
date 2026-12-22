@@ -11,7 +11,7 @@
 [release-badge]: https://img.shields.io/github/v/release/ppaglier/see-time-homeassistant?label=release&sort=semver&logo=github
 [release-link]: https://github.com/ppaglier/see-time-homeassistant/releases/latest
 <!-- Installations actives -->
-[active-badge]: https://img.shields.io/badge/dynamic/json?url=https://analytics.home-assistant.io/custom_integrations.json&query=%24.see_time_light_plug.total&color=brightgreen&label=installations%20actives&logo=homeassistant
+[active-badge]: https://img.shields.io/badge/dynamic/json?url=https://analytics.home-assistant.io/custom_integrations.json&query=%24.see_time.total&color=brightgreen&label=installations%20actives&logo=homeassistant
 [active-link]: https://analytics.home-assistant.io/custom_integrations.json
 <!-- Téléchargements totaux -->
 [all-downloads-badge]: https://img.shields.io/github/downloads/ppaglier/see-time-homeassistant/total?&color=blue&logo=github
@@ -86,11 +86,11 @@ Avant d'installer l'intégration, il vous faut :
   <summary>Cliquez pour afficher les instructions d'installation manuelle</summary>
 
   1. Téléchargez la dernière version depuis la [page des releases](https://github.com/ppaglier/see-time-homeassistant/releases).
-  2. Extrayez le dossier `custom_components/see_time_light_plug` de l'archive.
-  3. Copiez le dossier `see_time_light_plug` dans le répertoire `custom_components` de Home Assistant :
+  2. Extrayez le dossier `custom_components/see_time` de l'archive.
+  3. Copiez le dossier `see_time` dans le répertoire `custom_components` de Home Assistant :
      - Si le répertoire `custom_components` n'existe pas, créez-le dans le répertoire de configuration de Home Assistant
        (là où se trouve `configuration.yaml`).
-     - Le chemin final doit être : `<config_dir>/custom_components/see_time_light_plug/`.
+     - Le chemin final doit être : `<config_dir>/custom_components/see_time/`.
   4. Redémarrez Home Assistant.
 </details>
 
@@ -243,7 +243,7 @@ l'intégration, soit ajoutez ceci à votre `configuration.yaml` :
 logger:
   default: info
   logs:
-    custom_components.see_time_light_plug: debug
+    custom_components.see_time: debug
 ```
 
 Puis allez dans **Paramètres** > **Système** > **Journaux** et filtrez sur `see_time`.
@@ -282,7 +282,7 @@ Pour retirer l'intégration :
 3. Cliquez sur le menu **⋮** et choisissez **Supprimer**, puis confirmez.
 
 Toutes les entités et l'appareil sont retirés. Pour supprimer aussi les fichiers, effacez le dossier
-`custom_components/see_time_light_plug` du répertoire de configuration de Home Assistant et redémarrez.
+`custom_components/see_time` du répertoire de configuration de Home Assistant et redémarrez.
 
 ## Contribuer
 

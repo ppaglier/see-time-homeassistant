@@ -1,7 +1,7 @@
 # Brand sources
 
 The SVG files here are the sources of the PNG images in
-`custom_components/see_time_light_plug/brand/`. Home Assistant only reads PNG files there, so the SVG
+`custom_components/see_time/brand/`. Home Assistant only reads PNG files there, so the SVG
 sources live outside that folder.
 
 `icon.svg` is a vector version of the official **Seetime Smart** app icon (Ogemray, the maker of the plug),
@@ -20,7 +20,7 @@ Rendered with [librsvg](https://gitlab.gnome.org/GNOME/librsvg) (`brew install l
 gradients and clip paths that ImageMagick's built-in SVG renderer does not:
 
 ```bash
-B=custom_components/see_time_light_plug/brand
+B=custom_components/see_time/brand
 rsvg-convert -w 256 -h 256 docs/brand/icon.svg -o "$B/icon.png"
 rsvg-convert -w 512 -h 512 docs/brand/icon.svg -o "$B/icon@2x.png"
 rsvg-convert -h 160 docs/brand/logo.svg -o "$B/logo.png"
@@ -29,4 +29,4 @@ rsvg-convert -h 320 docs/brand/logo.svg -o "$B/logo@2x.png"
 
 > For the icon to appear in the Home Assistant UI, these images must be submitted to the
 > [home-assistant/brands](https://github.com/home-assistant/brands) repository, under the
-> `see_time_light_plug` domain. This folder keeps the ready-to-submit set and its sources.
+> `see_time` domain. This folder keeps the ready-to-submit set and its sources.

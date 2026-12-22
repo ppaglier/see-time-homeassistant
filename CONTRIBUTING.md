@@ -218,7 +218,7 @@ async def test_state_follows_the_frames() -> None:
 2. **Integration tests**: Test `UdpClient` with real sockets on the loopback interface.
 3. **E2E tests**: Test full Home Assistant flows with `UdpClientStub`.
 
-See [custom_components/see_time_light_plug/tests/conftest.py](custom_components/see_time_light_plug/tests/conftest.py) for the fixtures.
+See [custom_components/see_time/tests/conftest.py](custom_components/see_time/tests/conftest.py) for the fixtures.
 
 ## Commits and Pull Requests
 

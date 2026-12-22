@@ -24,4 +24,4 @@ services:
       - .:/app
       - ha_venv:/app/.venv
       - ha_config:/config
-      - ./custom_components/see_time_light_plug:/config/custom_components/see_time_light_plug:ro
+      - ./custom_components/see_time:/config/custom_components/see_time:ro

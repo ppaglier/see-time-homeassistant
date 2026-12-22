@@ -31,7 +31,7 @@ More detail in `docs/`:
 |---|---|
 | A field of the plug state | the domain model `lib/domain/plug_management/plugs/plug_state.py` (and its builder); parse it in `lib/infrastructure/dtos/see_time/plug_frame_payload.py`; document it in `docs/protocol.md` |
 | A domain model or rule | `lib/domain/` — a `CustomModel` + its `GenericBuilder`, or a service in the bounded context |
-| A use case (action / fetch / derive) | an application handler in `lib/application/plug_management/handlers/` (with a command or query), wired in `lib/see_time_light_plug_module.py` |
+| A use case (action / fetch / derive) | an application handler in `lib/application/plug_management/handlers/` (with a command or query), wired in `lib/see_time_module.py` |
 | A transport or external call | an adapter in `lib/infrastructure/providers/` implementing a **port** from `lib/domain/shared/providers/` (plus a `*_stub.py` for tests) |
 | An entity | `apps/home_assistant/entities/plug_entities/` (with a base in `base_entities/`) + its platform file + translations (`strings.json`, `translations/en.json`, `translations/fr.json`) |
 
@@ -63,7 +63,7 @@ docker compose up
 ```
 
 This starts Home Assistant on `http://localhost` (port 80, see `compose.yaml`), with the integration mounted read-only
-as a custom component (`/config/custom_components/see_time_light_plug`). The compose file also publishes **UDP port
+as a custom component (`/config/custom_components/see_time`). The compose file also publishes **UDP port
 20003**: without it, the container never receives the plug's frames.
 
 - UDP port 20003 must be free on the host (nothing else bound to it).
@@ -91,10 +91,10 @@ uv run task test:integration
 uv run task test:e2e
 
 # A single test
-uv run pytest custom_components/see_time_light_plug/tests/test_init.py -v
+uv run pytest custom_components/see_time/tests/test_init.py -v
 
 # With print output
-uv run pytest custom_components/see_time_light_plug/tests/test_switch.py -v -s
+uv run pytest custom_components/see_time/tests/test_switch.py -v -s
 
 # Find tests with no unit/integration/e2e marker (must print nothing)
 uv run task test:miss
@@ -107,7 +107,7 @@ uv run task test:miss
 uv run task typecheck
 
 # Check one file
-uv run mypy custom_components/see_time_light_plug/lib/domain/plug_management/plugs/plug_state.py
+uv run mypy custom_components/see_time/lib/domain/plug_management/plugs/plug_state.py
 ```
 
 ### Linting
@@ -120,7 +120,7 @@ uv run task lint
 uv run task lint:fix
 
 # Check one file
-uv run ruff check custom_components/see_time_light_plug/switch.py --fix
+uv run ruff check custom_components/see_time/switch.py --fix
 ```
 
 ### Format code
@@ -310,7 +310,7 @@ When adding features, ensure:
 
 See the code for live examples:
 
-- Control adapter: [plug_controller_tcp.py](custom_components/see_time_light_plug/lib/infrastructure/providers/plug_controller_tcp.py)
-- Listener adapter: [plug_state_listener_udp.py](custom_components/see_time_light_plug/lib/infrastructure/providers/plug_state_listener_udp.py)
-- Frame validation: [plug_frame_payload.py](custom_components/see_time_light_plug/lib/infrastructure/dtos/see_time/plug_frame_payload.py)
-- Availability: [coordinators/plug_state.py](custom_components/see_time_light_plug/apps/home_assistant/coordinators/plug_state.py)
+- Control adapter: [plug_controller_tcp.py](custom_components/see_time/lib/infrastructure/providers/plug_controller_tcp.py)
+- Listener adapter: [plug_state_listener_udp.py](custom_components/see_time/lib/infrastructure/providers/plug_state_listener_udp.py)
+- Frame validation: [plug_frame_payload.py](custom_components/see_time/lib/infrastructure/dtos/see_time/plug_frame_payload.py)
+- Availability: [coordinators/plug_state.py](custom_components/see_time/apps/home_assistant/coordinators/plug_state.py)

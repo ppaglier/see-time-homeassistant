@@ -25,7 +25,7 @@ switch still reads its state from the broadcast, so the two paths never disagree
 ## Directory map
 
 ```
-custom_components/see_time_light_plug/
+custom_components/see_time/
 ├── __init__.py, config_flow.py, const.py
 ├── binary_sensor.py, sensor.py, switch.py        # platforms: create the entities
 ├── apps/home_assistant/
@@ -35,7 +35,7 @@ custom_components/see_time_light_plug/
 │       ├── base_entities/                        # the entity inheritance hierarchy
 │       └── plug_entities/                        # the concrete entities
 └── lib/
-    ├── see_time_light_plug_module.py             # creates every handler (setup_handlers)
+    ├── see_time_module.py             # creates every handler (setup_handlers)
     ├── domain/                                   # models, enums, builders, exceptions, ports
     ├── application/                              # one handler per use case (+ commands, queries, DTOs)
     └── infrastructure/                           # UDP listener, TCP controller, payload DTOs, stubs
@@ -43,7 +43,7 @@ custom_components/see_time_light_plug/
 
 `domain/` and `application/` are split by business area (a *bounded context*). This integration has one:
 `plug_management`. Code shared across contexts lives in `domain/shared/`. Tests sit next to the code they cover, in a
-`tests/` folder; Home Assistant end-to-end tests are in `custom_components/see_time_light_plug/tests/`.
+`tests/` folder; Home Assistant end-to-end tests are in `custom_components/see_time/tests/`.
 
 ## The library (`lib/`)
 
@@ -98,14 +98,14 @@ The **adapters** (hexagonal "driven" implementations) and the wire format.
 
 ### The module
 
-`SeeTimeLightPlugModule` (in `lib/see_time_light_plug_module.py`) is the library's composition root. Its constructor
+`SeeTimeLightPlugModule` (in `lib/see_time_module.py`) is the library's composition root. Its constructor
 takes the logger and the ports (a `PlugStateListener`, and an optional `PlugController`), and `setup_handlers()`
 builds the handlers — the control handlers only when a `PlugController` was given. **The Home Assistant
 module inherits it** (`SeeTimeLightPlugHomeAssistantModule(SeeTimeLightPlugModule)`), so the Home Assistant layer builds
 the real adapters, calls `super().__init__(...)`, and then has every handler ready.
 
 `lib/` never imports Home Assistant: the ruff rule `TID251` (`pyproject.toml`) forbids any `homeassistant` or
-`custom_components.see_time_light_plug.const` import there.
+`custom_components.see_time.const` import there.
 
 ## The Home Assistant layer (`apps/home_assistant/`)
 

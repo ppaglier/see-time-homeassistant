@@ -67,7 +67,7 @@ no-binary-package = ["pymicro-vad"]
 "test:all" = { cmd = "pytest --cov=custom_components --cov-append", help = "Runs all tests" }
 "test:cov" = { cmd = "pytest --cov=custom_components --cov-report html:coverage --cov-report term --cov-fail-under=95", help = "Runs all tests for coverage with minimum 95% requirement" }
 "test:cov:report" = { cmd = "coverage report --fail-under=95", help = "Check coverage with minimum 95% requirement" }
-"test:cov:lib" = { cmd = "pytest --cov=custom_components/see_time_light_plug/lib --cov-report html:coverage --cov-report term", help = "Runs all tests in lib for coverage" }
+"test:cov:lib" = { cmd = "pytest --cov=custom_components/see_time/lib --cov-report html:coverage --cov-report term", help = "Runs all tests in lib for coverage" }
 
 
 [tool.pytest.ini_options]
@@ -125,11 +125,11 @@ select = ["E", "F", "D101", "D104", "D105", "D106", "W291", "W292", "I001", "TID
 # TID251 is only enforced on lib/ code, not on its tests.
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "homeassistant".msg = "lib/ must stay independent of Home Assistant (see docs/architecture.md)"
-"custom_components.see_time_light_plug.const".msg = "const.py imports Home Assistant: lib/ must not use it"
+"custom_components.see_time.const".msg = "const.py imports Home Assistant: lib/ must not use it"
 
 [tool.ruff.lint.per-file-ignores]
-"!custom_components/see_time_light_plug/lib/**" = ["TID251"]
-"custom_components/see_time_light_plug/lib/**/tests/**" = ["TID251"]
+"!custom_components/see_time/lib/**" = ["TID251"]
+"custom_components/see_time/lib/**/tests/**" = ["TID251"]
 
 
 [tool.ruff.lint.pycodestyle]
