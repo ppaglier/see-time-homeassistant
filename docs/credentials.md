@@ -5,8 +5,8 @@ Page en français : elle s'adresse aux utilisateurs qui veulent **allumer et ét
 La lecture de l'état (allumé/éteint, puissance) ne demande **aucun identifiant** : la prise diffuse tout sur le réseau.
 En revanche, pour la **commander**, la prise exige deux valeurs qu'elle ne diffuse jamais :
 
-- **Mot de passe de l'appareil** (`password`) ;
-- **Identifiant utilisateur** (`user_id`), un nombre hexadécimal, par exemple `1a2b3c4d`.
+- **Identifiant utilisateur** (`user_id`), un nombre hexadécimal, par exemple `1a2b3c4d` ;
+- **Mot de passe de l'appareil** (`password`).
 
 Ces deux valeurs se renseignent dans **Configurer** (voir le [README](../README.fr.md#allumer-et-éteindre-la-prise-optionnel)).
 Cette page explique comment les obtenir. Le format des trames correspondant est décrit dans

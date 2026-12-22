@@ -54,20 +54,20 @@
         "description": "Add the control credentials to switch the plug on and off. Leave them empty to only read its state.",
         "data": {
           "log_level": "Log level",
-          "password": "Password (optional)",
-          "user_id": "User ID (optional)"
+          "user_id": "User ID (optional)",
+          "password": "Password (optional)"
         },
         "data_description": {
           "log_level": "The level of detail of the integration logs.",
-          "password": "The device password. Needed, with the user ID, to switch the plug on and off. Leave both empty to only read the state of the plug.",
-          "user_id": "The hexadecimal user ID the plug is paired with, for example 1a2b3c4d. Needed, with the password, to switch the plug."
+          "user_id": "The hexadecimal user ID the plug is paired with, for example 1a2b3c4d. Needed, with the password, to switch the plug.",
+          "password": "The device password. Needed, with the user ID, to switch the plug on and off. Leave both empty to only read the state of the plug."
         }
       }
     },
     "error": {
-      "incomplete_credentials": "Enter both the password and the user ID, or leave both empty.",
+      "incomplete_credentials": "Enter both the user ID and the password, or leave both empty.",
       "invalid_user_id": "The user ID must be hexadecimal, for example 1a2b3c4d.",
-      "invalid_auth": "The plug rejected the password or the user ID.",
+      "invalid_auth": "The plug rejected the user ID or the password.",
       "control_unreachable": "Could not reach the plug on its control port (TCP 10000).",
       "unknown": "Unexpected error occurred"
     }

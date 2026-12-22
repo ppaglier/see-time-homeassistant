@@ -139,8 +139,8 @@ without breaking the entities.
 
   Switching the plug needs two values that the plug does **not** broadcast on the network:
 
-  - **Password**: the device password set when the plug was paired with its mobile app.
   - **User ID**: the hexadecimal identifier the plug is paired with, for example `1a2b3c4d`.
+  - **Password**: the device password set when the plug was paired with its mobile app.
 
   Neither is shown in the mobile app. They can be recovered from a capture of the app's traffic — see
   [docs/credentials.md](docs/credentials.md).
@@ -148,7 +148,7 @@ without breaking the entities.
   To add them:
 
   1. Go to **Settings** > **Devices & Services** > **See-Time** and click **Configure**.
-  2. Enter the **Password** and the **User ID** (and, if you like, change the **Log level**).
+  2. Enter the **User ID** and the **Password** (and, if you like, change the **Log level**).
   3. Submit. Home Assistant logs in to the plug to **verify** the credentials before saving them — this does not change
      the state of the plug. If they are right, the **switch** entity appears.
 
@@ -222,9 +222,9 @@ energy with a Riemann sum integral, then add that to the dashboard:
 
 ### No switch, or it fails to turn on/off
 
-- The **switch** entity appears only when the password and the user ID are set. Add them with **Configure** (see
+- The **switch** entity appears only when the user ID and the password are set. Add them with **Configure** (see
   [Switching the plug](#switching-the-plug-optional)).
-- *"The plug rejected the password or the user ID"*: the credentials are wrong — re-check them against a fresh capture
+- *"The plug rejected the user ID or the password"*: the credentials are wrong — re-check them against a fresh capture
   ([docs/credentials.md](docs/credentials.md)).
 - *"Could not reach the plug on its control port (TCP 10000)"*: the plug is reachable for broadcasts but not for
   control. With Docker, the control port is **TCP 10000**, in addition to the UDP port; `network_mode: host` covers
@@ -250,7 +250,7 @@ This integration is **fully local**. It only talks to your plug, on your LAN:
 
 - It listens to the plug's UDP broadcasts (read) and sends commands over TCP (control). **No data is sent to any
   server**, See-Time's or anyone else's, and no internet connection is required.
-- The optional control **password** and **user ID** are stored in Home Assistant's encrypted config storage. They are
+- The optional control **user ID** and **password** are stored in Home Assistant's encrypted config storage. They are
   never written to the logs, and are only ever sent to the plug itself.
 - Captures you make to recover the credentials contain those secrets — keep them on your own machine. See
   [docs/credentials.md](docs/credentials.md).

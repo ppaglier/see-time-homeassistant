@@ -147,8 +147,8 @@ changer plus tard sans casser les entités.
 
   Commander la prise nécessite deux valeurs que la prise ne **diffuse pas** sur le réseau :
 
-  - **Mot de passe** : le mot de passe de l'appareil défini lors de l'appairage avec l'application mobile.
   - **Identifiant utilisateur** : l'identifiant hexadécimal associé à la prise, par exemple `1a2b3c4d`.
+  - **Mot de passe** : le mot de passe de l'appareil défini lors de l'appairage avec l'application mobile.
 
   Aucun des deux n'est affiché dans l'application mobile. On peut les récupérer depuis une capture du trafic de
   l'application — voir [docs/credentials.md](docs/credentials.md).
@@ -156,7 +156,7 @@ changer plus tard sans casser les entités.
   Pour les ajouter :
 
   1. Allez dans **Paramètres** > **Appareils et services** > **See-Time** et cliquez sur **Configurer**.
-  2. Saisissez le **Mot de passe** et l'**Identifiant utilisateur** (et, si vous le souhaitez, changez le **Niveau de
+  2. Saisissez l'**Identifiant utilisateur** et le **Mot de passe** (et, si vous le souhaitez, changez le **Niveau de
      journalisation**).
   3. Validez. Home Assistant se connecte à la prise pour **vérifier** les identifiants avant de les enregistrer — cela
      ne change pas l'état de la prise. S'ils sont corrects, l'entité **interrupteur** apparaît.
@@ -234,9 +234,9 @@ transformez la puissance en énergie avec une somme de Riemann, puis ajoutez-la 
 
 ### Pas d'interrupteur, ou il n'allume/éteint pas
 
-- L'entité **interrupteur** n'apparaît que si le mot de passe et l'identifiant utilisateur sont renseignés. Ajoutez-les
+- L'entité **interrupteur** n'apparaît que si l'identifiant utilisateur et le mot de passe sont renseignés. Ajoutez-les
   avec **Configurer** (voir [Allumer et éteindre la prise](#allumer-et-éteindre-la-prise-optionnel)).
-- *« La prise a refusé le mot de passe ou l'identifiant utilisateur »* : les identifiants sont faux — revérifiez-les à
+- *« La prise a refusé l'identifiant utilisateur ou le mot de passe »* : les identifiants sont faux — revérifiez-les à
   partir d'une nouvelle capture ([docs/credentials.md](docs/credentials.md)).
 - *« Impossible de joindre la prise sur son port de contrôle (TCP 10000) »* : la prise est joignable pour les diffusions
   mais pas pour le contrôle. Avec Docker, le port de contrôle est **TCP 10000**, en plus du port UDP ;
@@ -262,7 +262,7 @@ Cette intégration est **100 % locale**. Elle ne parle qu'à votre prise, sur vo
 
 - Elle écoute les diffusions UDP de la prise (lecture) et envoie des commandes en TCP (contrôle). **Aucune donnée n'est
   envoyée à un serveur**, ni à See-Time ni à personne, et aucune connexion internet n'est requise.
-- Le **mot de passe** et l'**identifiant utilisateur** de contrôle (optionnels) sont stockés dans le stockage de
+- L'**identifiant utilisateur** et le **mot de passe** de contrôle (optionnels) sont stockés dans le stockage de
   configuration chiffré de Home Assistant. Ils ne sont jamais écrits dans les journaux, et ne sont envoyés qu'à la prise
   elle-même.
 - Les captures que vous réalisez pour récupérer les identifiants contiennent ces secrets — gardez-les sur votre propre

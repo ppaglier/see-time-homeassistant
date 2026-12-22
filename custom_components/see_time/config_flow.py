@@ -255,8 +255,8 @@ class SeeTimeLightPlugOptionsFlowHandler(config_entries.OptionsFlow):
                     CONF_LOG_LEVEL,
                     default=entry.options.get(CONF_LOG_LEVEL, DEFAULT_LOG_LEVEL),
                 ): probatio.In([option.value for option in LogLevelEnum]),
-                probatio.Optional(CONF_PASSWORD): str,
                 probatio.Optional(CONF_USER_ID): str,
+                probatio.Optional(CONF_PASSWORD): str,
             }
         )
         suggested = {CONF_USER_ID: f"{entry.data[CONF_USER_ID]:08x}"} if CONF_USER_ID in entry.data else {}

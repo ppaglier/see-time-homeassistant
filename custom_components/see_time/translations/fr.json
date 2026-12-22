@@ -54,20 +54,20 @@
         "description": "Ajoutez les identifiants de contrôle pour allumer et éteindre la prise. Laissez-les vides pour seulement lire son état.",
         "data": {
           "log_level": "Niveau de journalisation",
-          "password": "Mot de passe (optionnel)",
-          "user_id": "Identifiant utilisateur (optionnel)"
+          "user_id": "Identifiant utilisateur (optionnel)",
+          "password": "Mot de passe (optionnel)"
         },
         "data_description": {
           "log_level": "Le niveau de détail des journaux de l'intégration.",
-          "password": "Le mot de passe de l'appareil. Nécessaire, avec l'identifiant utilisateur, pour allumer et éteindre la prise. Laissez les deux vides pour seulement lire l'état de la prise.",
-          "user_id": "L'identifiant utilisateur hexadécimal associé à la prise, par exemple 1a2b3c4d. Nécessaire, avec le mot de passe, pour contrôler la prise."
+          "user_id": "L'identifiant utilisateur hexadécimal associé à la prise, par exemple 1a2b3c4d. Nécessaire, avec le mot de passe, pour contrôler la prise.",
+          "password": "Le mot de passe de l'appareil. Nécessaire, avec l'identifiant utilisateur, pour allumer et éteindre la prise. Laissez les deux vides pour seulement lire l'état de la prise."
         }
       }
     },
     "error": {
-      "incomplete_credentials": "Renseignez le mot de passe et l'identifiant utilisateur, ou laissez les deux vides.",
+      "incomplete_credentials": "Renseignez l'identifiant utilisateur et le mot de passe, ou laissez les deux vides.",
       "invalid_user_id": "L'identifiant utilisateur doit être hexadécimal, par exemple 1a2b3c4d.",
-      "invalid_auth": "La prise a refusé le mot de passe ou l'identifiant utilisateur.",
+      "invalid_auth": "La prise a refusé l'identifiant utilisateur ou le mot de passe.",
       "control_unreachable": "Impossible de joindre la prise sur son port de contrôle (TCP 10000).",
       "unknown": "Une erreur inattendue s'est produite"
     }
