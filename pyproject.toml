@@ -59,6 +59,9 @@ no-binary-package = ["pymicro-vad"]
 "format:fix" = { cmd = "ruff format", help = "Check formatter accross the project & autofix errors" }
 "typecheck" = { cmd = "mypy custom_components", help = "Check typing accross the project" }
 
+# Dev helpers
+"relay" = { cmd = "python tools/udp_relay.py", help = "Forward the plug's UDP broadcasts into the container (Docker Desktop on macOS/Windows)" }
+
 # Test tasks
 "test:miss" = { cmd = "! pytest --collect-only -m 'not unit and not integration and not e2e' -q", help = "Find tests that are not marked at all" }
 "test:unit" = { cmd = "pytest -m unit --cov=custom_components --cov-append", help = "Runs all unit tests" }

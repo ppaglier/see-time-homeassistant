@@ -63,11 +63,22 @@ docker compose up
 ```
 
 This starts Home Assistant on `http://localhost` (port 80, see `compose.yaml`), with the integration mounted read-only
-as a custom component (`/config/custom_components/see_time`). The compose file also publishes **UDP port
-20003**: without it, the container never receives the plug's frames.
+as a custom component (`/config/custom_components/see_time`). The compose file also publishes the plug's state port as
+**host UDP 18003 → container 20003** (override with `PLUG_RELAY_HOST_PORT`).
 
-- UDP port 20003 must be free on the host (nothing else bound to it).
 - If port 80 is taken, choose another one: `HA_PORT=8081 docker compose up`.
+- **Testing against a real plug on Docker Desktop (macOS/Windows):** the container runs in a NAT'd Linux VM and never
+  receives the LAN's UDP broadcasts, so start the relay on the host and leave it running while you configure or use the
+  integration:
+
+  ```bash
+  uv run task relay
+  ```
+
+  It listens on host UDP 20003 and forwards the plug's frames to the published port (`127.0.0.1:18003`). Host UDP 20003
+  must be free (that is why the container no longer publishes 20003 directly). Control (on/off) does not need the relay:
+  it is an outbound TCP connection to the plug, which Docker Desktop routes to the LAN.
+- **On a Linux host**, prefer `network_mode: host`: the container then receives the broadcasts directly, no relay needed.
 
 ### 4. IDE setup
 
@@ -158,9 +169,9 @@ The integration is mounted read-only in the container. To debug:
 3. Add the See-Time integration via **Settings** > **Devices & Services**.
 4. Set the log level to `debug` in the integration's **Configure** screen, then read the logs.
 
-Because the plug only reaches the container when the UDP port is published (or with host networking), running against a
-real plug from Docker needs `20003:20003/udp` (and `10000` for control). The end-to-end tests do not need a plug: they
-swap in the stubs.
+Receiving the plug's state from Docker needs the published UDP port (host `18003` → container `20003`); on Docker
+Desktop also run the relay (`uv run task relay`, see "Start Home Assistant with Docker"). Control is outbound TCP to the
+plug on port `10000` and works without the relay. The end-to-end tests do not need a plug: they swap in the stubs.
 
 ## Key Concepts
 
@@ -264,8 +275,17 @@ docker compose up
 
 ### No frames in the container
 
-The plug's broadcast only reaches the container with host networking or with `20003:20003/udp` published, and the host
-port must be free. See `compose.yaml`.
+The plug's broadcast reaches the container in one of two ways:
+
+- **Linux host:** use `network_mode: host`; the container receives the broadcast directly.
+- **Docker Desktop (macOS/Windows):** the container is isolated from the LAN, so run the host relay and keep it running:
+
+  ```bash
+  uv run task relay   # or: python tools/udp_relay.py
+  ```
+
+  It forwards the plug's frames to the published port (`18003` → container `20003`). Host UDP 20003 must be free. See
+  `tools/udp_relay.py` and `compose.yaml`.
 
 ## Further Reading
 

@@ -18,8 +18,11 @@ services:
       default:
     ports:
       - ${HA_PORT:-80}:80
-      # The plug broadcasts its state on this port
-      - 20003:20003/udp
+      # The plug broadcasts its state on UDP 20003. On Docker Desktop (macOS/Windows) the
+      # container cannot receive LAN broadcasts directly, so the host port is 18003 and a
+      # small relay forwards the broadcasts into it: run `python tools/udp_relay.py` on the
+      # host while testing with a real plug. On a Linux host, prefer network_mode: host.
+      - ${PLUG_RELAY_HOST_PORT:-18003}:20003/udp
     volumes:
       - .:/app
       - ha_venv:/app/.venv
