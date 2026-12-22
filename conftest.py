@@ -1,4 +1,4 @@
-"""Top-level test configuration for See-Time Light Plug integration."""
+"""Top-level test configuration for See-Time integration."""
 
 import logging
 from collections.abc import Generator

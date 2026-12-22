@@ -18,9 +18,9 @@ jobs:
         shell: "bash"
         run: |
           cd "${{ github.workspace }}/custom_components/see_time_light_plug"
-          zip see-time-light-plug-homeassistant.zip -r ./
+          zip see-time-homeassistant.zip -r ./
 
       - name: Upload the ZIP file to the release
         uses: softprops/action-gh-release@v3
         with:
-          files: ${{ github.workspace }}/custom_components/see_time_light_plug/see-time-light-plug-homeassistant.zip
+          files: ${{ github.workspace }}/custom_components/see_time_light_plug/see-time-homeassistant.zip

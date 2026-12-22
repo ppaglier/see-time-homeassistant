@@ -1,12 +1,12 @@
 {
   "domain": "see_time_light_plug",
-  "name": "See Time Light Plug",
+  "name": "See-Time",
   "codeowners": ["@ppaglier"],
   "config_flow": true,
-  "documentation": "https://github.com/ppaglier/see-time-light-plug-homeassistant",
+  "documentation": "https://github.com/ppaglier/see-time-homeassistant",
   "integration_type": "device",
   "iot_class": "local_push",
-  "issue_tracker": "https://github.com/ppaglier/see-time-light-plug-homeassistant/issues",
+  "issue_tracker": "https://github.com/ppaglier/see-time-homeassistant/issues",
   "requirements": ["pydantic>=2.13.5,<3.0.0"],
   "version": "1.0.0-rc.1"
 }

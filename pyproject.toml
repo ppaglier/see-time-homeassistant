@@ -1,7 +1,7 @@
 [project]
-name = "see-time-light-plug-homeassistant"
+name = "see-time-homeassistant"
 version = "1.0.0-rc.1"
-description = "See-Time Light plug integration in Home Assistant"
+description = "See-Time integration in Home Assistant"
 authors = [{ name = "Pierre-Louis Pagliero" }]
 license = "MIT"
 readme = "README.md"

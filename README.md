@@ -1,13 +1,13 @@
-# See-Time Light Plug Home Assistant Integration
+# See-Time Home Assistant Integration
 
 [![Stable][release-badge]][release-link]
 
 **Languages** : [English](README.md) | [Français](README.fr.md)
 
-[release-badge]: https://img.shields.io/github/v/release/ppaglier/see-time-light-plug-homeassistant?label=release&sort=semver&logo=github
-[release-link]: https://github.com/ppaglier/see-time-light-plug-homeassistant/releases/latest
+[release-badge]: https://img.shields.io/github/v/release/ppaglier/see-time-homeassistant?label=release&sort=semver&logo=github
+[release-link]: https://github.com/ppaglier/see-time-homeassistant/releases/latest
 [hacs-badge]: https://my.home-assistant.io/badges/hacs_repository.svg
-[hacs-link]: https://my.home-assistant.io/redirect/hacs_repository/?owner=ppaglier&repository=see-time-light-plug-homeassistant&category=integration
+[hacs-link]: https://my.home-assistant.io/redirect/hacs_repository/?owner=ppaglier&repository=see-time-homeassistant&category=integration
 
 ## About
 
@@ -35,20 +35,20 @@ Switching is **optional**: leave the credentials empty and the integration stays
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.][hacs-badge]][hacs-link]
 
 1. In **HACS**, open the **⋮** menu and select **Custom repositories**
-2. Add `https://github.com/ppaglier/see-time-light-plug-homeassistant` with the category **Integration**
-3. Search for "See Time Light Plug" and click **Download**
+2. Add `https://github.com/ppaglier/see-time-homeassistant` with the category **Integration**
+3. Search for "See-Time" and click **Download**
 4. Restart Home Assistant
 
 ### Manual Installation
 
-1. Download the latest release from the [releases page](https://github.com/ppaglier/see-time-light-plug-homeassistant/releases)
+1. Download the latest release from the [releases page](https://github.com/ppaglier/see-time-homeassistant/releases)
 2. Copy its content to `<config_dir>/custom_components/see_time_light_plug/`
 3. Restart Home Assistant
 
 ## Configuration
 
 1. Go to **Settings** > **Devices & Services** > **+ Add Integration**
-2. Search for "See Time Light Plug"
+2. Search for "See-Time"
 3. Enter the **IP address** of the plug, and keep the default **UDP port** (20003)
 4. Optionally, to switch the plug, fill in the **Password** and **User ID** (see below). Leave both empty to only read its state.
 

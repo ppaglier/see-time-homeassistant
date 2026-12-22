@@ -27,8 +27,8 @@ Before your first change, read the [Developer Guide](DEV_GUIDE.md) and the [arch
 1. Clone the repository:
 
 ```bash
-git clone https://github.com/ppaglier/see-time-light-plug-homeassistant.git
-cd see-time-light-plug-homeassistant
+git clone https://github.com/ppaglier/see-time-homeassistant.git
+cd see-time-homeassistant
 ```
 
 2. Install dependencies:
@@ -56,8 +56,8 @@ Click the "Fork" button on GitHub to create your own copy of the repository.
 ### 2. Clone Your Fork
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/see-time-light-plug-homeassistant.git
-cd see-time-light-plug-homeassistant
+git clone https://github.com/YOUR_USERNAME/see-time-homeassistant.git
+cd see-time-homeassistant
 ```
 
 ### 3. Add Upstream Remote
@@ -65,7 +65,7 @@ cd see-time-light-plug-homeassistant
 To keep your fork in sync with the original repository:
 
 ```bash
-git remote add upstream https://github.com/ppaglier/see-time-light-plug-homeassistant.git
+git remote add upstream https://github.com/ppaglier/see-time-homeassistant.git
 ```
 
 ### 4. Create a Feature Branch
@@ -255,7 +255,7 @@ We follow **Semantic Versioning** (MAJOR.MINOR.PATCH):
    - Get reviewed and merge it
 
 3. **Create the GitHub Release**:
-   - Go to [Releases](https://github.com/ppaglier/see-time-light-plug-homeassistant/releases)
+   - Go to [Releases](https://github.com/ppaglier/see-time-homeassistant/releases)
    - Click "Create a new release"
    - Tag: `0.X.Y-beta` (matching the version you updated)
    - Title: `0.X.Y-beta`
@@ -280,7 +280,7 @@ We follow **Semantic Versioning** (MAJOR.MINOR.PATCH):
    - Review and merge it
 
 4. **Create the GitHub Release**:
-   - Go to [Releases](https://github.com/ppaglier/see-time-light-plug-homeassistant/releases)
+   - Go to [Releases](https://github.com/ppaglier/see-time-homeassistant/releases)
    - Click "Create a new release"
    - Tag: `0.X.Y` (matching the version you updated)
    - Title: `0.X.Y`
@@ -292,7 +292,7 @@ We follow **Semantic Versioning** (MAJOR.MINOR.PATCH):
 
 ### Release Notes
 
-All release notes are managed in [GitHub Releases](https://github.com/ppaglier/see-time-light-plug-homeassistant/releases).
+All release notes are managed in [GitHub Releases](https://github.com/ppaglier/see-time-homeassistant/releases).
 
 Use the [Release Template](.github/release_template.md) when creating a new release.
 

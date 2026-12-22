@@ -2990,7 +2990,7 @@ wheels = [
 ]
 
 [[package]]
-name = "see-time-light-plug-homeassistant"
+name = "see-time-homeassistant"
 version = "1.0.0rc1"
 source = { virtual = "." }
 default-groups = ["dev", "test"]

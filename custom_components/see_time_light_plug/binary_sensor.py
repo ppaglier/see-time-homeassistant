@@ -15,6 +15,6 @@ async def async_setup_entry(
     entry: SeeTimeLightPlugConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up See-Time Light Plug binary sensors from a config entry."""
+    """Set up See-Time binary sensors from a config entry."""
 
     async_add_entities([IsOnBinarySensor(entry)])

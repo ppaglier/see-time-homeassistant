@@ -1,5 +1,5 @@
 {
-    "name": "see-time-light-plug-homeassistant",
+    "name": "see-time-homeassistant",
     "build": {
         "dockerfile": "Dockerfile",
         "context": "...",

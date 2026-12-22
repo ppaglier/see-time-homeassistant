@@ -31,7 +31,7 @@ logger = logging.getLogger("seeTimeLightPlug-home_assistant")
 
 
 class SeeTimeLightPlugConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
-    """Config flow for See-Time Light Plug."""
+    """Config flow for See-Time."""
 
     VERSION = 1
 

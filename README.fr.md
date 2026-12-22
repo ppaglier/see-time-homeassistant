@@ -1,13 +1,13 @@
-# Intégration See-Time Light Plug pour Home Assistant
+# Intégration See-Time pour Home Assistant
 
 [![Stable][release-badge]][release-link]
 
 **Langues** : [English](README.md) | [Français](README.fr.md)
 
-[release-badge]: https://img.shields.io/github/v/release/ppaglier/see-time-light-plug-homeassistant?label=release&sort=semver&logo=github
-[release-link]: https://github.com/ppaglier/see-time-light-plug-homeassistant/releases/latest
+[release-badge]: https://img.shields.io/github/v/release/ppaglier/see-time-homeassistant?label=release&sort=semver&logo=github
+[release-link]: https://github.com/ppaglier/see-time-homeassistant/releases/latest
 [hacs-badge]: https://my.home-assistant.io/badges/hacs_repository.svg
-[hacs-link]: https://my.home-assistant.io/redirect/hacs_repository/?owner=ppaglier&repository=see-time-light-plug-homeassistant&category=integration
+[hacs-link]: https://my.home-assistant.io/redirect/hacs_repository/?owner=ppaglier&repository=see-time-homeassistant&category=integration
 
 ## À propos
 
@@ -35,20 +35,20 @@ La commande est **facultative** : laissez les identifiants vides et l'intégrati
 [![Ouvrir le dépôt dans HACS.][hacs-badge]][hacs-link]
 
 1. Dans **HACS**, ouvrez le menu **⋮** et choisissez **Dépôts personnalisés**
-2. Ajoutez `https://github.com/ppaglier/see-time-light-plug-homeassistant` avec la catégorie **Intégration**
-3. Cherchez « See Time Light Plug » et cliquez sur **Télécharger**
+2. Ajoutez `https://github.com/ppaglier/see-time-homeassistant` avec la catégorie **Intégration**
+3. Cherchez « See-Time » et cliquez sur **Télécharger**
 4. Redémarrez Home Assistant
 
 ### Installation manuelle
 
-1. Téléchargez la dernière version depuis la [page des versions](https://github.com/ppaglier/see-time-light-plug-homeassistant/releases)
+1. Téléchargez la dernière version depuis la [page des versions](https://github.com/ppaglier/see-time-homeassistant/releases)
 2. Copiez son contenu dans `<config_dir>/custom_components/see_time_light_plug/`
 3. Redémarrez Home Assistant
 
 ## Configuration
 
 1. Allez dans **Paramètres** > **Appareils et services** > **+ Ajouter une intégration**
-2. Cherchez « See Time Light Plug »
+2. Cherchez « See-Time »
 3. Saisissez l'**adresse IP** de la prise, et gardez le **port UDP** par défaut (20003)
 4. Facultatif, pour commander la prise : renseignez le **mot de passe** et l'**identifiant utilisateur** (voir ci-dessous). Laissez les deux vides pour seulement lire l'état.
 

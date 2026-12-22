@@ -1,4 +1,4 @@
-"""See-Time Light Plug integration for Home Assistant."""
+"""See-Time integration for Home Assistant."""
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.typing import ConfigType

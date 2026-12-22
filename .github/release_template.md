@@ -28,7 +28,7 @@ Use this template when creating a new release on GitHub.
 
 ## Instructions
 
-1. Create a new release on GitHub: https://github.com/ppaglier/see-time-light-plug-homeassistant/releases/new
+1. Create a new release on GitHub: https://github.com/ppaglier/see-time-homeassistant/releases/new
 2. Set the tag to `v0.X.Y` (matching version in `pyproject.toml` and `manifest.json`)
 3. Fill in the release title and description using the template above
 4. Mark as "pre-release" if it's a release candidate (e.g., `0.6.0-rc.2`)

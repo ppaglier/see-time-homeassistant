@@ -1,4 +1,4 @@
-"""Constants for the See-Time Light Plug integration."""
+"""Constants for the See-Time integration."""
 
 from enum import StrEnum
 
@@ -15,7 +15,7 @@ CONF_USER_ID = "user_id"
 
 
 class LogLevelEnum(StrEnum):
-    """Log levels for the See-Time Light Plug integration."""
+    """Log levels for the See-Time integration."""
 
     DEBUG = "debug"
     INFO = "info"

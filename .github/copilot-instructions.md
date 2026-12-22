@@ -1,4 +1,4 @@
-# See-Time Light Plug Home Assistant - AI Agent Instructions
+# See-Time Home Assistant - AI Agent Instructions
 
 ## Project Overview
 

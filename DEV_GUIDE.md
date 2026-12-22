@@ -16,8 +16,8 @@
 ## Setup
 
 ```bash
-git clone https://github.com/ppaglier/see-time-light-plug-homeassistant.git
-cd see-time-light-plug-homeassistant
+git clone https://github.com/ppaglier/see-time-homeassistant.git
+cd see-time-homeassistant
 uv sync
 ```
 
@@ -37,15 +37,7 @@ docker compose up
 
 Home Assistant runs on `http://localhost` (port 80), with the integration mounted read-only. The compose file also publishes UDP port 20003: without it, the container never receives the frames.
 
-UDP port 20003 must be free: stop `test.py` first. If port 80 is taken, choose another one: `HA_PORT=8081 docker compose up`.
-
-## See the raw frames
-
-```bash
-uv run python test.py
-```
-
-It prints each frame received and the bytes that changed since the previous one. Use it to identify unknown fields. On macOS, it cannot run while the container is started: they use the same port.
+UDP port 20003 must be free (nothing else bound to it). If port 80 is taken, choose another one: `HA_PORT=8081 docker compose up`.
 
 ## Run one test
 

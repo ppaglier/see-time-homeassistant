@@ -1,6 +1,6 @@
 networks:
   default:
-    name: see-time-light-plug-homeassistant_default
+    name: see-time-homeassistant_default
     driver: bridge
 
 volumes:
@@ -8,8 +8,8 @@ volumes:
   ha_config:
 
 services:
-  see-time-light-plug-homeassistant:
-    container_name: see-time-light-plug-homeassistant
+  see-time-homeassistant:
+    container_name: see-time-homeassistant
     build:
       context: .
       target: dev

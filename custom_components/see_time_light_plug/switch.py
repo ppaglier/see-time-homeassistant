@@ -15,7 +15,7 @@ async def async_setup_entry(
     entry: SeeTimeLightPlugConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up the See-Time Light Plug switch, only when control credentials are configured."""
+    """Set up the See-Time switch, only when control credentials are configured."""
 
     module = entry.runtime_data.see_time_light_plug_home_assistant_module
     control_client = module.control_client
