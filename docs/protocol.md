@@ -7,7 +7,7 @@ The frames look like those of Switcher devices, documented by [aioswitcher](http
 ## Transport
 
 - UDP broadcast to `255.255.255.255:20003`, about every 1.5 seconds.
-- The plug also accepts TCP connections on port 10000, the port of "type 2" Switcher devices. It is probably the control port. Not used, nothing was ever sent to it.
+- The plug also accepts TCP connections on port 10000: see [Control](#control-not-working-yet).
 
 ## Frame (159 bytes, little-endian)
 
@@ -36,3 +36,19 @@ The frames look like those of Switcher devices, documented by [aioswitcher](http
 Bytes 143-145 stay at zero without a load. With a device connected, they moved between 898969 and 937955: about 920 W, which matches the consumption of that device. The unit is therefore the milliwatt.
 
 Bytes 137-138, where the Switcher Heater has its power, stay at zero on this plug.
+
+## Control (not working yet)
+
+The integration cannot switch the plug. This is what was tried on the real plug, over TCP port 10000, with the packets of aioswitcher and no token.
+
+| Request | Answer | Result |
+|---|---|---|
+| Login, type 2 (`0305 a600`) | 76 bytes, status `00` | Accepted. Bytes 40-55 change on each login, their role is unknown |
+| Login, type 1 (`0232 a100`) | 44 bytes, status `6f` | Refused |
+| Read the state (`0103`) | 44 bytes, status `11` | Refused in every variant |
+| Control, type 1 packet (`0232 0102`) | 44 bytes, status `11` | Refused |
+| Control, type 2 packet (`0305 0102`), commands `3723` and `0001` | 44 bytes, status `00` | Acknowledged, but the plug **does not switch** |
+
+The status is byte 15 of the answer. `00` only means that the packet was received: always check the effect in the broadcast.
+
+The missing part is the command code, a token, or both. Do not try command codes at random: some may reset the plug. The safe way is to capture what the mobile app sends when it switches the plug.

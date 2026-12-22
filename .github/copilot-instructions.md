@@ -16,6 +16,7 @@ UDP. The integration only listens: it never polls or sends anything.
 - `lib/` never imports `homeassistant`. `UdpClient` stays synchronous, on the standard `socket` module: no asyncio.
 - Home Assistant objects are only touched from the event loop. From the listening thread, use `call_soon_threadsafe`.
 - Never filter on the source address of a packet: Docker rewrites it. Use the address inside the frame.
+- Never send guessed command codes to a real plug: see "Control" in `docs/protocol.md`.
 - Do not add an `update_interval`: the integration is push only.
 - Do not expose a frame field marked as not verified in `docs/protocol.md`.
 - Use `probatio` for schemas: Home Assistant ships it and aliases `voluptuous` to it.
