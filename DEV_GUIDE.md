@@ -9,9 +9,11 @@
 
 | I am adding… | Put it in |
 |---|---|
-| A field of the frame | `lib/domain/models.py`, and `docs/protocol.md` |
-| Network code | `lib/infrastructure/providers/udp_client.py` |
-| An entity | `apps/home_assistant/entities/` + its platform file + translations (`strings.json`, `translations/en.json`, `translations/fr.json`) |
+| A field of the plug state | the domain model `lib/domain/plug_management/plugs/plug_state.py` (and its builder); parse it in `lib/infrastructure/dtos/see_time/plug_frame_payload.py`; document it in `docs/protocol.md` |
+| A domain model or rule | `lib/domain/` — a `CustomModel` + its `GenericBuilder`, or a service in the bounded context |
+| A use case (action / fetch / derive) | an application handler in `lib/application/plug_management/handlers/` (with a command or query), wired in `lib/see_time_light_plug_module.py` |
+| A transport or external call | an adapter in `lib/infrastructure/providers/` implementing a **port** from `lib/domain/shared/providers/` (plus a `*_stub.py` for tests) |
+| An entity | `apps/home_assistant/entities/plug_entities/` (with a base in `base_entities/`) + its platform file + translations (`strings.json`, `translations/en.json`, `translations/fr.json`) |
 
 ## Setup
 

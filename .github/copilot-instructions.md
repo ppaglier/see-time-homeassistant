@@ -11,9 +11,28 @@ UDP. The integration only listens: it never polls or sends anything.
 - `docs/architecture.md`: layers, threading, design choices
 - `docs/protocol.md`: frame format, and how sure each field is
 
+## Architecture (DDD / hexagonal / clean, CQRS-style)
+
+Same layering as the Voltalis integration. See `docs/architecture.md` for the full description.
+
+### Home Assistant layer — `apps/home_assistant/` + platform files
+
+- **Entry point**: `__init__.py`; **config/options flow**: `config_flow.py`; **platforms**: binary_sensor, sensor, switch.
+- **Composition root**: `apps/home_assistant/home_assistant_module.py` builds the adapters and **inherits** the lib module `SeeTimeLightPlugModule`.
+- **Coordinators**: `apps/home_assistant/coordinators/` (a `BaseSeeTimeCoordinator` and the push coordinator).
+- **Entities**: `apps/home_assistant/entities/base_entities/` (inheritance hierarchy) and `plug_entities/` (concrete). Entities read from the coordinator and write **through a handler**, never calling an adapter directly.
+
+### Library layer — `lib/` (never imports `homeassistant`)
+
+- **Domain** (`lib/domain/`): models (`CustomModel`), enums, **builders** (`GenericBuilder`), exceptions (`SeeTimeException` and friends) and **ports** (ABCs in `domain/shared/providers/`: `PlugStateListener`, `PlugController`). Split by bounded context (`plug_management`); cross-context code in `domain/shared/`.
+- **Application** (`lib/application/`): one `*Handler` per use case with a `handle(...)` method, plus `commands/`, `queries/` and `dtos/`. `SeeTimeLightPlugModule.setup_handlers()` creates them all.
+- **Infrastructure** (`lib/infrastructure/`): adapters implementing the ports (`plug_state_listener_udp.py`, `plug_controller_tcp.py`, `*_stub.py`) and the wire-format DTOs that parse raw bytes (`dtos/see_time/`).
+
 ## Key Patterns
 
-- `lib/` never imports `homeassistant`. `UdpClient` stays synchronous, on the standard `socket` module: no asyncio.
+- `lib/` never imports `homeassistant` (ruff `TID251`). The adapters stay synchronous, on the standard `socket` module: no asyncio.
+- Respect the layers: domain knows nothing of application/infrastructure; the Home Assistant layer depends on the **ports**, not the adapters. Add a use case as an application handler, not as logic in an entity or coordinator.
+- Every domain model has a builder; parsing of raw bytes belongs in an infrastructure DTO, not in the domain model.
 - Home Assistant objects are only touched from the event loop. From the listening thread, use `call_soon_threadsafe`.
 - Never filter on the source address of a packet: Docker rewrites it. Use the address inside the frame.
 - Never send guessed command codes to a real plug: see "Control" in `docs/protocol.md`.
