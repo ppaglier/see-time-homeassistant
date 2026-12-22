@@ -6,23 +6,31 @@
         "description": "La prise doit être branchée et connectée au même réseau que Home Assistant. La vérification prend jusqu'à 10 secondes.",
         "data": {
           "host": "Adresse IP",
-          "port": "Port UDP"
+          "port": "Port UDP",
+          "password": "Mot de passe (facultatif)",
+          "user_id": "Identifiant utilisateur (facultatif)"
         },
         "data_description": {
           "host": "L'adresse IPv4 de la prise sur votre réseau, par exemple 192.168.1.50.",
-          "port": "Le port sur lequel la prise diffuse son état. Gardez la valeur par défaut, sauf si vous savez qu'il est différent."
+          "port": "Le port sur lequel la prise diffuse son état. Gardez la valeur par défaut, sauf si vous savez qu'il est différent.",
+          "password": "Le mot de passe de l'appareil. Nécessaire, avec l'identifiant utilisateur, pour allumer et éteindre la prise. Laissez les deux vides pour seulement lire l'état de la prise.",
+          "user_id": "L'identifiant utilisateur hexadécimal auquel la prise est appairée, par exemple 1a2b3c4d. Nécessaire, avec le mot de passe, pour commander la prise."
         }
       },
       "reconfigure": {
         "title": "Reconfigurer la prise See-Time",
-        "description": "Mettez à jour les paramètres réseau de la prise.",
+        "description": "Mettez à jour les paramètres réseau et, si besoin, les identifiants de commande de la prise.",
         "data": {
           "host": "Adresse IP",
-          "port": "Port UDP"
+          "port": "Port UDP",
+          "password": "Mot de passe (facultatif)",
+          "user_id": "Identifiant utilisateur (facultatif)"
         },
         "data_description": {
           "host": "L'adresse IPv4 de la prise sur votre réseau, par exemple 192.168.1.50.",
-          "port": "Le port sur lequel la prise diffuse son état. Gardez la valeur par défaut, sauf si vous savez qu'il est différent."
+          "port": "Le port sur lequel la prise diffuse son état. Gardez la valeur par défaut, sauf si vous savez qu'il est différent.",
+          "password": "Le mot de passe de l'appareil. Nécessaire, avec l'identifiant utilisateur, pour allumer et éteindre la prise. Laissez les deux vides pour seulement lire l'état de la prise.",
+          "user_id": "L'identifiant utilisateur hexadécimal auquel la prise est appairée, par exemple 1a2b3c4d. Nécessaire, avec le mot de passe, pour commander la prise."
         }
       }
     },
@@ -30,6 +38,10 @@
       "cannot_connect": "Aucun message reçu de la prise. Vérifiez son adresse IP, et que Home Assistant peut recevoir les diffusions UDP sur ce port.",
       "invalid_host": "Adresse IPv4 invalide",
       "port_unavailable": "Ce port UDP est déjà utilisé par un autre programme",
+      "incomplete_credentials": "Renseignez à la fois le mot de passe et l'identifiant utilisateur, ou laissez les deux vides.",
+      "invalid_user_id": "L'identifiant utilisateur doit être hexadécimal, par exemple 1a2b3c4d.",
+      "invalid_auth": "La prise a refusé le mot de passe ou l'identifiant utilisateur.",
+      "control_unreachable": "Impossible de joindre la prise sur son port de commande (TCP 10000).",
       "unknown": "Une erreur inattendue s'est produite"
     },
     "abort": {
@@ -55,6 +67,11 @@
     "binary_sensor": {
       "is_on": {
         "name": "État"
+      }
+    },
+    "switch": {
+      "plug": {
+        "name": "Prise"
       }
     }
   }

@@ -6,23 +6,31 @@
         "description": "The plug must be plugged in and connected to the same network as Home Assistant. Checking it takes up to 10 seconds.",
         "data": {
           "host": "IP address",
-          "port": "UDP port"
+          "port": "UDP port",
+          "password": "Password (optional)",
+          "user_id": "User ID (optional)"
         },
         "data_description": {
           "host": "The IPv4 address of the plug on your network, for example 192.168.1.50.",
-          "port": "The port on which the plug broadcasts its state. Keep the default value unless you know it is different."
+          "port": "The port on which the plug broadcasts its state. Keep the default value unless you know it is different.",
+          "password": "The device password. Needed, with the user ID, to switch the plug on and off. Leave both empty to only read the state of the plug.",
+          "user_id": "The hexadecimal user ID the plug is paired with, for example 1a2b3c4d. Needed, with the password, to switch the plug."
         }
       },
       "reconfigure": {
         "title": "Reconfigure the See-Time plug",
-        "description": "Update the network settings of the plug.",
+        "description": "Update the network settings and, optionally, the control credentials of the plug.",
         "data": {
           "host": "IP address",
-          "port": "UDP port"
+          "port": "UDP port",
+          "password": "Password (optional)",
+          "user_id": "User ID (optional)"
         },
         "data_description": {
           "host": "The IPv4 address of the plug on your network, for example 192.168.1.50.",
-          "port": "The port on which the plug broadcasts its state. Keep the default value unless you know it is different."
+          "port": "The port on which the plug broadcasts its state. Keep the default value unless you know it is different.",
+          "password": "The device password. Needed, with the user ID, to switch the plug on and off. Leave both empty to only read the state of the plug.",
+          "user_id": "The hexadecimal user ID the plug is paired with, for example 1a2b3c4d. Needed, with the password, to switch the plug."
         }
       }
     },
@@ -30,6 +38,10 @@
       "cannot_connect": "No message received from the plug. Check its IP address, and that Home Assistant can receive UDP broadcasts on this port.",
       "invalid_host": "Invalid IPv4 address",
       "port_unavailable": "This UDP port is already used by another program",
+      "incomplete_credentials": "Enter both the password and the user ID, or leave both empty.",
+      "invalid_user_id": "The user ID must be hexadecimal, for example 1a2b3c4d.",
+      "invalid_auth": "The plug rejected the password or the user ID.",
+      "control_unreachable": "Could not reach the plug on its control port (TCP 10000).",
       "unknown": "Unexpected error occurred"
     },
     "abort": {
@@ -55,6 +67,11 @@
     "binary_sensor": {
       "is_on": {
         "name": "State"
+      }
+    },
+    "switch": {
+      "plug": {
+        "name": "Plug"
       }
     }
   }

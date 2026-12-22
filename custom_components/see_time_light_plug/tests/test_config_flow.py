@@ -2,7 +2,7 @@
 
 from collections.abc import Generator
 from typing import Any
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 from homeassistant.config_entries import SOURCE_USER
@@ -10,14 +10,20 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.see_time_light_plug.const import DOMAIN
+from custom_components.see_time_light_plug.const import CONF_PASSWORD, CONF_USER_ID, DOMAIN
 from custom_components.see_time_light_plug.lib.domain.models import SmartPlugFrame
 from custom_components.see_time_light_plug.lib.domain.tests.frame_factory import PLUG_IP, PLUG_MAC, build_frame
+from custom_components.see_time_light_plug.lib.infrastructure.providers.tcp_control_client import (
+    PlugAuthenticationError,
+    PlugConnectionError,
+)
 from custom_components.see_time_light_plug.tests.udp_client_stub import UdpClientStub
 
 pytestmark = pytest.mark.e2e
 
 USER_INPUT = {"host": PLUG_IP, "port": 20003}
+# The device id carried by the frames the stub returns.
+PLUG_DEVICE_ID = 0x5A242000
 
 
 @pytest.fixture(autouse=True)
@@ -73,6 +79,70 @@ async def test_user_step_errors(
     udp_client.receive_error = None
     result = dict(await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT))
     assert result["type"] is FlowResultType.CREATE_ENTRY
+
+
+async def test_user_step_with_credentials_creates_a_controllable_plug(hass: HomeAssistant) -> None:
+    """Test that valid credentials are verified against the plug and stored with the user id as a number."""
+
+    control_client = MagicMock()
+    with patch(
+        "custom_components.see_time_light_plug.config_flow.TcpControlClient", return_value=control_client
+    ) as client_class:
+        result = await _submit_user_step(
+            hass, {**USER_INPUT, CONF_PASSWORD: "test-password", CONF_USER_ID: "0x1a2b3c4d"}
+        )
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"] == {**USER_INPUT, CONF_PASSWORD: "test-password", CONF_USER_ID: 0x1A2B3C4D}
+    assert client_class.call_args.kwargs["user_id"] == 0x1A2B3C4D
+    control_client.verify_credentials.assert_called_once_with(device_id=PLUG_DEVICE_ID)
+
+
+@pytest.mark.parametrize(
+    ("extra_input", "verify_error", "expected_error"),
+    [
+        ({CONF_PASSWORD: "test-password"}, None, "incomplete_credentials"),
+        ({CONF_USER_ID: "1a2b3c4d"}, None, "incomplete_credentials"),
+        ({CONF_PASSWORD: "test-password", CONF_USER_ID: "nothex"}, None, "invalid_user_id"),
+        ({CONF_PASSWORD: "test-password", CONF_USER_ID: "1a2b3c4d"}, PlugAuthenticationError(), "invalid_auth"),
+        ({CONF_PASSWORD: "test-password", CONF_USER_ID: "1a2b3c4d"}, PlugConnectionError(), "control_unreachable"),
+    ],
+)
+async def test_user_step_credential_errors(
+    hass: HomeAssistant,
+    extra_input: dict[str, Any],
+    verify_error: Exception | None,
+    expected_error: str,
+) -> None:
+    """Test that each credential problem shows its own error and keeps the form open."""
+
+    control_client = MagicMock()
+    control_client.verify_credentials.side_effect = verify_error
+    with patch("custom_components.see_time_light_plug.config_flow.TcpControlClient", return_value=control_client):
+        result = await _submit_user_step(hass, {**USER_INPUT, **extra_input})
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": expected_error}
+
+
+async def test_reconfigure_prefills_and_updates_credentials(hass: HomeAssistant) -> None:
+    """Test that the reconfigure step offers the stored user id and can update the credentials."""
+
+    entry = MockConfigEntry(
+        domain=DOMAIN, unique_id=PLUG_MAC, data={**USER_INPUT, CONF_PASSWORD: "old", CONF_USER_ID: 0x1A2B3C4D}
+    )
+    entry.add_to_hass(hass)
+    result = await entry.start_reconfigure_flow(hass)
+    assert result["step_id"] == "reconfigure"
+
+    control_client = MagicMock()
+    with patch("custom_components.see_time_light_plug.config_flow.TcpControlClient", return_value=control_client):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {**USER_INPUT, CONF_PASSWORD: "test-password", CONF_USER_ID: "1a2b3c4d"}
+        )
+
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.data == {**USER_INPUT, CONF_PASSWORD: "test-password", CONF_USER_ID: 0x1A2B3C4D}
 
 
 async def test_user_step_updates_the_address_of_a_known_plug(hass: HomeAssistant, udp_client: UdpClientStub) -> None:

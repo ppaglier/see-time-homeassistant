@@ -1,4 +1,5 @@
 import logging
+from functools import partial
 from ipaddress import IPv4Address
 from typing import Any
 
@@ -10,6 +11,8 @@ from homeassistant.helpers.device_registry import format_mac
 
 from custom_components.see_time_light_plug.const import (
     CONF_LOG_LEVEL,
+    CONF_PASSWORD,
+    CONF_USER_ID,
     CONFIG_FLOW_TIMEOUT,
     DEFAULT_LOG_LEVEL,
     DEFAULT_PORT,
@@ -17,6 +20,11 @@ from custom_components.see_time_light_plug.const import (
     LogLevelEnum,
 )
 from custom_components.see_time_light_plug.lib.domain.models import SmartPlugFrame
+from custom_components.see_time_light_plug.lib.infrastructure.providers.tcp_control_client import (
+    PlugAuthenticationError,
+    PlugControlError,
+    TcpControlClient,
+)
 from custom_components.see_time_light_plug.lib.infrastructure.providers.udp_client import UdpClient
 
 logger = logging.getLogger("seeTimeLightPlug-home_assistant")
@@ -30,13 +38,15 @@ class SeeTimeLightPlugConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     class ConfigFlowError(HomeAssistantError):
         """Error shown in the form. Its message is a key of config.error in strings.json."""
 
-    def __get_schema(self, *, host: str | None = None, port: int = DEFAULT_PORT) -> probatio.Schema:
-        """Get the schema for the user input form."""
+    def __get_schema(self) -> probatio.Schema:
+        """Get the schema for the user input form. Credentials are optional: without them, the plug is read-only."""
 
         return probatio.Schema(
             {
-                probatio.Required("host", default=host or probatio.UNDEFINED): str,
-                probatio.Required("port", default=port): probatio.All(int, probatio.Range(min=1, max=65535)),
+                probatio.Required("host"): str,
+                probatio.Required("port", default=DEFAULT_PORT): probatio.All(int, probatio.Range(min=1, max=65535)),
+                probatio.Optional(CONF_PASSWORD): str,
+                probatio.Optional(CONF_USER_ID): str,
             }
         )
 
@@ -56,6 +66,51 @@ class SeeTimeLightPlugConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         except OSError as err:
             logger.error("Unable to listen on UDP port %d: %s", port, err)
             raise self.ConfigFlowError("port_unavailable") from err
+
+    async def __verify_credentials(self, *, host: str, password: str, user_id: int, device_id: int) -> None:
+        """Log in to the control channel to check the credentials. Does not change the state of the plug."""
+
+        client = TcpControlClient(logger=logger, host=host, password=password, user_id=user_id)
+        try:
+            await self.hass.async_add_executor_job(partial(client.verify_credentials, device_id=device_id))
+        except PlugAuthenticationError as err:
+            raise self.ConfigFlowError("invalid_auth") from err
+        except PlugControlError as err:
+            logger.error("Control channel unreachable: %s", err)
+            raise self.ConfigFlowError("control_unreachable") from err
+
+    async def __build_entry_data(
+        self, user_input: dict[str, Any], frame: SmartPlugFrame, errors: dict[str, str]
+    ) -> dict[str, Any] | None:
+        """Normalize the input into the data to store, verifying the credentials when they are given."""
+
+        data: dict[str, Any] = {"host": user_input["host"], "port": user_input["port"]}
+
+        password = (user_input.get(CONF_PASSWORD) or "").strip()
+        user_id_raw = (user_input.get(CONF_USER_ID) or "").strip()
+        if not password and not user_id_raw:
+            return data  # read-only: no switch entity
+        if not password or not user_id_raw:
+            errors["base"] = "incomplete_credentials"
+            return None
+
+        try:
+            user_id = int(user_id_raw.removeprefix("0x").removeprefix("0X"), 16)
+        except ValueError:
+            errors["base"] = "invalid_user_id"
+            return None
+
+        try:
+            await self.__verify_credentials(
+                host=data["host"], password=password, user_id=user_id, device_id=frame.device_id
+            )
+        except self.ConfigFlowError as err:
+            errors["base"] = str(err)
+            return None
+
+        data[CONF_PASSWORD] = password
+        data[CONF_USER_ID] = user_id
+        return data
 
     async def __validate_input(self, user_input: dict[str, Any], errors: dict[str, str]) -> SmartPlugFrame | None:
         """Return the frame received from the plug, or None after filling the errors."""
@@ -77,10 +132,12 @@ class SeeTimeLightPlugConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             frame = await self.__validate_input(user_input, errors)
             if frame is not None:
-                # The MAC address identifies the plug: its IP address may change
-                await self.async_set_unique_id(format_mac(frame.mac_address))
-                self._abort_if_unique_id_configured(updates=user_input)
-                return self.async_create_entry(title=frame.device_name or frame.hostname, data=user_input)
+                data = await self.__build_entry_data(user_input, frame, errors)
+                if data is not None:
+                    # The MAC address identifies the plug: its IP address may change
+                    await self.async_set_unique_id(format_mac(frame.mac_address))
+                    self._abort_if_unique_id_configured(updates=data)
+                    return self.async_create_entry(title=frame.device_name or frame.hostname, data=data)
 
         return self.async_show_form(
             step_id="user",
@@ -96,17 +153,22 @@ class SeeTimeLightPlugConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             frame = await self.__validate_input(user_input, errors)
             if frame is not None:
-                await self.async_set_unique_id(format_mac(frame.mac_address))
-                self._abort_if_unique_id_mismatch(reason="wrong_device")
-                # The update listener of the entry reloads it
-                self.hass.config_entries.async_update_entry(entry, data=user_input)
-                return self.async_abort(reason="reconfigure_successful")
+                data = await self.__build_entry_data(user_input, frame, errors)
+                if data is not None:
+                    await self.async_set_unique_id(format_mac(frame.mac_address))
+                    self._abort_if_unique_id_mismatch(reason="wrong_device")
+                    # The update listener of the entry reloads it
+                    self.hass.config_entries.async_update_entry(entry, data=data)
+                    return self.async_abort(reason="reconfigure_successful")
 
+        suggested = user_input or {
+            "host": entry.data["host"],
+            "port": entry.data["port"],
+            CONF_USER_ID: f"{entry.data[CONF_USER_ID]:08x}" if CONF_USER_ID in entry.data else "",
+        }
         return self.async_show_form(
             step_id="reconfigure",
-            data_schema=self.add_suggested_values_to_schema(
-                self.__get_schema(host=entry.data["host"], port=entry.data["port"]), user_input
-            ),
+            data_schema=self.add_suggested_values_to_schema(self.__get_schema(), suggested),
             errors=errors,
         )
 

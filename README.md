@@ -11,15 +11,16 @@
 
 ## About
 
-This integration shows the state of a See-Time smart plug in Home Assistant. It is fully local: the plug broadcasts its state on your network about every 1.5 seconds, and the integration listens. Nothing is sent to the plug or to the cloud.
+This integration shows the state of a See-Time smart plug in Home Assistant, and can switch it on or off. It is fully local: the plug broadcasts its state on your network about every 1.5 seconds, and commands are sent straight to the plug. Nothing goes through the cloud.
 
 ## Features
 
 - **State**: whether the plug is switched on or off, updated within seconds
 - **Power**: the power drawn by the connected device, in watts
+- **Switch**: turn the plug on or off (optional, needs the credentials below)
 - **Availability**: the entities become unavailable when the plug has been silent for 30 seconds
 
-**Not supported yet**: switching the plug on or off from Home Assistant.
+Switching is **optional**: leave the credentials empty and the integration stays read-only (state and power only).
 
 ## Installation
 
@@ -49,10 +50,20 @@ This integration shows the state of a See-Time smart plug in Home Assistant. It 
 1. Go to **Settings** > **Devices & Services** > **+ Add Integration**
 2. Search for "See Time Light Plug"
 3. Enter the **IP address** of the plug, and keep the default **UDP port** (20003)
+4. Optionally, to switch the plug, fill in the **Password** and **User ID** (see below). Leave both empty to only read its state.
 
 The integration waits up to 10 seconds for a message from the plug before it is added.
 
-If the IP address of the plug changes, open the **⋮** menu of the integration and select **Reconfigure**.
+If the IP address of the plug changes, open the **⋮** menu of the integration and select **Reconfigure**. You can also add or change the credentials there.
+
+### Control credentials (optional)
+
+Switching the plug needs two values that the plug does not broadcast:
+
+- **Password**: the device password set when the plug was paired.
+- **User ID**: the hexadecimal identifier the plug is paired with, for example `1a2b3c4d`.
+
+They are not shown in the mobile app; they can be read from a capture of the app's traffic (see [docs/protocol.md](docs/protocol.md)). When you enter them, Home Assistant checks them against the plug before saving.
 
 ## Entities
 
@@ -60,6 +71,7 @@ If the IP address of the plug changes, open the **⋮** menu of the integration 
 |---|---|---|
 | State | Binary sensor | `On` when the plug is switched on, `Off` otherwise |
 | Power | Sensor (W) | Power drawn by the connected device |
+| Plug | Switch | Turns the plug on or off. Added only when the credentials are set |
 
 ## Troubleshooting
 
@@ -68,6 +80,12 @@ If the IP address of the plug changes, open the **⋮** menu of the integration 
 - Check the IP address of the plug in your router.
 - Home Assistant must be on the same network as the plug: broadcasts do not cross routers or VLANs.
 - With Docker, use `network_mode: host`, or publish the port with `20003:20003/udp`. With a published port, only one plug can be used.
+
+**No switch, or it fails to turn on/off**
+
+- The switch appears only when the password and the user ID are set. Add them with **Reconfigure**.
+- "The plug rejected the password or the user ID": the credentials are wrong; check them.
+- With Docker, the control port is TCP 10000, in addition to the UDP port. `network_mode: host` covers both.
 
 **More logs**: click **Configure** on the integration and set the log level to `debug`.
 

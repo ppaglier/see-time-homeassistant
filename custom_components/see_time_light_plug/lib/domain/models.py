@@ -14,6 +14,7 @@ FRAME_SCHEMA: dict[str, dict[str, Any]] = {
     "magic_number": {"start": 0, "size": 2},  # 0 -> 1
     "data_length": {"start": 2, "size": 2},  # 2 -> 3
     "uptime_ticks": {"start": 12, "size": 2},  # 12 -> 13
+    "device_id": {"start": 18, "size": 4},  # 18 -> 21
     "timestamp": {"start": 24, "size": 4},  # 24 -> 27
     "device_name": {"start": 42, "size": 32},  # 42 -> 73
     "sharing_disabled": {"start": 76, "size": 1},  # 76 -> 76
@@ -45,6 +46,7 @@ class SmartPlugFrame(BaseModel):
     magic_number: str
     data_length: int
     uptime_ticks: int
+    device_id: int
     timestamp: datetime
     device_name: str
     hostname: str
@@ -121,9 +123,15 @@ class SmartPlugFrame(BaseModel):
         skip_to(cfg["start"], "data_length")
         uptime_ticks = int.from_bytes(consume(cfg["size"]), byteorder="little")
 
+        # --- Device ID ---
+        # Big-endian: the control frames (TCP port 10000) carry this field in the same byte order.
+        cfg = FRAME_SCHEMA["device_id"]
+        skip_to(cfg["start"], "uptime_ticks")
+        device_id = int.from_bytes(consume(cfg["size"]), byteorder="big")
+
         # --- Timestamp ---
         cfg = FRAME_SCHEMA["timestamp"]
-        skip_to(cfg["start"], "uptime_ticks")
+        skip_to(cfg["start"], "device_id")
         timestamp = datetime.fromtimestamp(int.from_bytes(consume(cfg["size"]), byteorder="little"), tz=UTC)
 
         # --- Device Name ---
@@ -174,6 +182,7 @@ class SmartPlugFrame(BaseModel):
             magic_number=magic_number,
             data_length=data_length,
             uptime_ticks=uptime_ticks,
+            device_id=device_id,
             timestamp=timestamp,
             device_name=device_name,
             hostname=hostname,

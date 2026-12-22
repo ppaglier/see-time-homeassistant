@@ -7,7 +7,7 @@ The frames look like those of Switcher devices, documented by [aioswitcher](http
 ## Transport
 
 - UDP broadcast to `255.255.255.255:20003`, about every 1.5 seconds.
-- The plug also accepts TCP connections on port 10000: see [Control](#control-not-working-yet).
+- The plug also accepts TCP connections on port 10000, used to switch it: see [Control](#control).
 
 ## Frame (159 bytes, little-endian)
 
@@ -16,7 +16,7 @@ The frames look like those of Switcher devices, documented by [aioswitcher](http
 | 0 | 2 | Magic number `FEF0` | Sure |
 | 2 | 2 | Frame length | Sure |
 | 12 | 2 | Counter, +4 per frame | Likely. The next two bytes may be its high part |
-| 18 | 3 | Device ID | From aioswitcher |
+| 18 | 4 | Device ID, big-endian | Verified: the control frames carry it, in the same byte order |
 | 24 | 4 | Unix time, UTC | Sure |
 | 40 | 1 | Device key | From aioswitcher |
 | 42 | 32 | Name, UTF-8, padded with zeros | Sure |
@@ -37,18 +37,40 @@ Bytes 143-145 stay at zero without a load. With a device connected, they moved b
 
 Bytes 137-138, where the Switcher Heater has its power, stay at zero on this plug.
 
-## Control (not working yet)
+## Control
 
-The integration cannot switch the plug. This is what was tried on the real plug, over TCP port 10000, with the packets of aioswitcher and no token.
+The plug can be switched over TCP port 10000. This was recovered by capturing what the mobile app sends, then
+reproducing it; it is verified on the real plug. It needs two secrets that are **not** on the network: the device
+**password** and the **user ID** the plug is paired with. Without them the integration stays read-only.
 
-| Request | Answer | Result |
+A command opens a short-lived connection and runs three steps. The status is byte 15 of each answer; `00` is success.
+
+| Step | Request (business code) | Answer |
 |---|---|---|
-| Login, type 2 (`0305 a600`) | 76 bytes, status `00` | Accepted. Bytes 40-55 change on each login, their role is unknown |
-| Login, type 1 (`0232 a100`) | 44 bytes, status `6f` | Refused |
-| Read the state (`0103`) | 44 bytes, status `11` | Refused in every variant |
-| Control, type 1 packet (`0232 0102`) | 44 bytes, status `11` | Refused |
-| Control, type 2 packet (`0305 0102`), commands `3723` and `0001` | 44 bytes, status `00` | Acknowledged, but the plug **does not switch** |
+| 1. Handshake | `a6` (`0x00a6`), payload = device ID (4 bytes, big-endian) | `a6`, 32-byte nonce at offset 40 |
+| 2. Login | `a1` (`0x00a1`), see below | `a1`, status `00` when the credentials are right (`10` on a wrong password) |
+| 3. Switch | `0201` (`0x0201`), see below | `0201`, status `00` |
 
-The status is byte 15 of the answer. `00` only means that the packet was received: always check the effect in the broadcast.
+After step 3 the plug broadcasts its new state on UDP by itself, so the integration never reads it over TCP.
 
-The missing part is the command code, a token, or both. Do not try command codes at random: some may reset the plug. The safe way is to capture what the mobile app sends when it switches the plug.
+### Frame header (40 bytes)
+
+Same shape as a broadcast frame: `fef0`, length, version `0305`, business code, a 4-byte session (zero works on a
+direct connection), serial, message type `01`, status, 2 bytes, a 6-byte relation ID, a 4-byte Unix time, 10 bytes,
+then the `f0fe` marker. The 4-byte trailer is two CRC-16 (seed `0x1021`): the first over the whole frame, the second
+over the first plus 32 zero bytes. The plug only checks the first one.
+
+### Login payload (`a1`)
+
+`resetVersion` (2, little-endian, `12` here) + user ID (4, little-endian) + a 32-byte dynamic code + one `00`. The
+dynamic code answers the nonce challenge: its first two bytes are `CRC-16(user_id_le4 + nonce32 + password)`
+little-endian, the rest zero.
+
+### Switch payload (`0201`)
+
+Device ID (4, big-endian) + user ID (4, little-endian) + the 32-byte **encrypted password** + `01 02 00 00` + the
+state (1 byte: `01` on, `00` off). The password field is the password, zero-padded to 32 bytes, then **AES-192-ECB**
+encrypted with the fixed key `OGE201600000000000000000`. Sending the password in clear is what made earlier attempts
+fail with status `07`.
+
+Do not try command codes at random on a plug: some may reset it.

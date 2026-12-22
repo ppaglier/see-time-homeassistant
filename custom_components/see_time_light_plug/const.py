@@ -9,6 +9,10 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 CONF_LOG_LEVEL = "log_level"
 
+# Optional control credentials. Without both, the integration stays read-only (no switch entity).
+CONF_PASSWORD = "password"
+CONF_USER_ID = "user_id"
+
 
 class LogLevelEnum(StrEnum):
     """Log levels for the See-Time Light Plug integration."""

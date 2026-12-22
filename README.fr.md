@@ -11,15 +11,16 @@
 
 ## À propos
 
-Cette intégration affiche l'état d'une prise connectée See-Time dans Home Assistant. Elle est entièrement locale : la prise diffuse son état sur votre réseau toutes les 1,5 seconde environ, et l'intégration écoute. Rien n'est envoyé à la prise ni dans le cloud.
+Cette intégration affiche l'état d'une prise connectée See-Time dans Home Assistant, et permet de l'allumer ou l'éteindre. Elle est entièrement locale : la prise diffuse son état sur votre réseau toutes les 1,5 seconde environ, et les commandes sont envoyées directement à la prise. Rien ne passe par le cloud.
 
 ## Fonctionnalités
 
 - **État** : prise allumée ou éteinte, mis à jour en quelques secondes
 - **Puissance** : puissance consommée par l'appareil branché, en watts
+- **Interrupteur** : allumer ou éteindre la prise (facultatif, nécessite les identifiants ci-dessous)
 - **Disponibilité** : les entités deviennent indisponibles quand la prise n'a rien envoyé depuis 30 secondes
 
-**Pas encore pris en charge** : allumer ou éteindre la prise depuis Home Assistant.
+La commande est **facultative** : laissez les identifiants vides et l'intégration reste en lecture seule (état et puissance uniquement).
 
 ## Installation
 
@@ -49,10 +50,20 @@ Cette intégration affiche l'état d'une prise connectée See-Time dans Home Ass
 1. Allez dans **Paramètres** > **Appareils et services** > **+ Ajouter une intégration**
 2. Cherchez « See Time Light Plug »
 3. Saisissez l'**adresse IP** de la prise, et gardez le **port UDP** par défaut (20003)
+4. Facultatif, pour commander la prise : renseignez le **mot de passe** et l'**identifiant utilisateur** (voir ci-dessous). Laissez les deux vides pour seulement lire l'état.
 
 L'intégration attend un message de la prise pendant 10 secondes au plus avant d'être ajoutée.
 
-Si l'adresse IP de la prise change, ouvrez le menu **⋮** de l'intégration et choisissez **Reconfigurer**.
+Si l'adresse IP de la prise change, ouvrez le menu **⋮** de l'intégration et choisissez **Reconfigurer**. Vous pouvez aussi y ajouter ou modifier les identifiants.
+
+### Identifiants de commande (facultatif)
+
+Commander la prise nécessite deux valeurs que la prise ne diffuse pas :
+
+- **Mot de passe** : le mot de passe de l'appareil, défini lors de l'appairage de la prise.
+- **Identifiant utilisateur** : l'identifiant hexadécimal auquel la prise est appairée, par exemple `1a2b3c4d`.
+
+Ils ne sont pas affichés dans l'application mobile ; ils peuvent être lus dans une capture du trafic de l'application (voir [docs/protocol.md](docs/protocol.md)). À la saisie, Home Assistant les vérifie auprès de la prise avant d'enregistrer.
 
 ## Entités
 
@@ -60,6 +71,7 @@ Si l'adresse IP de la prise change, ouvrez le menu **⋮** de l'intégration et 
 |---|---|---|
 | État | Capteur binaire | `Allumé` quand la prise est allumée, `Éteint` sinon |
 | Puissance | Capteur (W) | Puissance consommée par l'appareil branché |
+| Prise | Interrupteur | Allume ou éteint la prise. Ajouté seulement si les identifiants sont renseignés |
 
 ## Dépannage
 
@@ -68,6 +80,12 @@ Si l'adresse IP de la prise change, ouvrez le menu **⋮** de l'intégration et 
 - Vérifiez l'adresse IP de la prise dans l'interface de votre box.
 - Home Assistant doit être sur le même réseau que la prise : les diffusions ne traversent ni les routeurs ni les VLAN.
 - Avec Docker, utilisez `network_mode: host`, ou publiez le port avec `20003:20003/udp`. Avec un port publié, une seule prise est utilisable.
+
+**Pas d'interrupteur, ou il n'allume/éteint pas**
+
+- L'interrupteur n'apparaît que si le mot de passe et l'identifiant utilisateur sont renseignés. Ajoutez-les via **Reconfigurer**.
+- « La prise a refusé le mot de passe ou l'identifiant utilisateur » : les identifiants sont incorrects ; vérifiez-les.
+- Avec Docker, le port de commande est le TCP 10000, en plus du port UDP. `network_mode: host` couvre les deux.
 
 **Plus de logs** : cliquez sur **Configurer** sur l'intégration et choisissez le niveau `debug`.
 
