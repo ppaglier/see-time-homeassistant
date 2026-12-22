@@ -56,7 +56,8 @@ format.
   `from_attributes`, `str_strip_whitespace`, …).
 - **`shared/exceptions.py`** — the exception hierarchy, rooted at `SeeTimeException`:
   `SeeTimeConnectionException` (transient transport error, retried), `SeeTimeAuthenticationException` (wrong
-  credentials, not retried) and `SeeTimeControlException` (the plug refused a command).
+  credentials, not retried), `SeeTimeControlException` (the plug refused a command) and
+  `SeeTimeValidationException` (a received frame failed to parse or validate).
 - **`shared/generic_builder.py`** — `GenericBuilder[T]`, the base class of every builder. A builder is immutable
   (`with_*` methods return a copy) and has `DEFAULT_VALUES`, so a test writes `PlugStateBuilder().with_is_on(True).build()`.
 - **`shared/providers/`** — the **ports** (hexagonal "driven" interfaces), as `ABC` classes:
@@ -98,7 +99,8 @@ The **adapters** (hexagonal "driven" implementations) and the wire format.
 ### The module
 
 `SeeTimeLightPlugModule` (in `lib/see_time_light_plug_module.py`) is the library's composition root. Its constructor
-takes the ports and a `SeeTimeLightPlugModuleConfig`, and `setup_handlers()` builds the handlers. **The Home Assistant
+takes the logger and the ports (a `PlugStateListener`, and an optional `PlugController`), and `setup_handlers()`
+builds the handlers — the control handlers only when a `PlugController` was given. **The Home Assistant
 module inherits it** (`SeeTimeLightPlugHomeAssistantModule(SeeTimeLightPlugModule)`), so the Home Assistant layer builds
 the real adapters, calls `super().__init__(...)`, and then has every handler ready.
 

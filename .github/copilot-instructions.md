@@ -10,6 +10,7 @@ UDP. The integration only listens: it never polls or sends anything.
 - `DEV_GUIDE.md`: setup, commands, where code goes, PR checklist
 - `docs/architecture.md`: layers, threading, design choices
 - `docs/protocol.md`: frame format, and how sure each field is
+- `docs/credentials.md`: how a user recovers the control password and user ID
 
 ## Architecture (DDD / hexagonal / clean, CQRS-style)
 
