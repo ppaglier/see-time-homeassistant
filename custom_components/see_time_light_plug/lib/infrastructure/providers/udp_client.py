@@ -17,15 +17,33 @@ class UdpClient:
     The plug broadcasts its state: nothing is ever sent to it.
 
     Frames are matched with the IP address written *inside* the frame, not with the source address of the
-    packet: Docker's port forwarding rewrites the latter.
+    packet: Docker's port forwarding rewrites the latter. With host=None nothing is filtered, which is how
+    discover() lists every plug on the network.
     """
 
-    def __init__(self, *, logger: logging.Logger, host: str, port: int) -> None:
+    def __init__(self, *, logger: logging.Logger, port: int, host: str | None = None) -> None:
         self._logger = logger
         self._host = host
         self._port = port
         self._socket: socket.socket | None = None
         self._stop_event = threading.Event()
+
+    def discover(self, timeout: float = 6.0) -> list[SmartPlugFrame]:
+        """Listen for `timeout` seconds and return the latest frame of each plug found, keyed by MAC address."""
+
+        deadline = time.monotonic() + timeout
+        found: dict[str, SmartPlugFrame] = {}
+        with self._create_socket() as sock:
+            while (remaining := deadline - time.monotonic()) > 0:
+                sock.settimeout(remaining)
+                try:
+                    data, _ = sock.recvfrom(BUFFER_SIZE)
+                except TimeoutError:
+                    break
+                frame = self._decode(data)
+                if frame is not None:
+                    found[frame.mac_address] = frame
+        return list(found.values())
 
     def receive_packet(self, timeout: float = 5.0) -> SmartPlugFrame:
         """Wait for one frame of the plug. Raises TimeoutError if none is received within the timeout."""
@@ -95,16 +113,23 @@ class UdpClient:
             raise
         return sock
 
-    def _parse(self, data: bytes) -> SmartPlugFrame | None:
-        """Parse a packet. Returns None if it is not a valid frame of this plug."""
+    def _decode(self, data: bytes) -> SmartPlugFrame | None:
+        """Parse a packet into a frame. Returns None if it is not a valid frame of this plug."""
 
         try:
-            frame = SmartPlugFrame.from_raw_data(data)
+            return SmartPlugFrame.from_raw_data(data)
         except ValueError as err:
             self._logger.debug("Ignored packet: %s", err)
             return None
 
-        if str(frame.ip_address) != self._host:
+    def _parse(self, data: bytes) -> SmartPlugFrame | None:
+        """Parse a packet, keeping only the frames of the plug this client listens to."""
+
+        frame = self._decode(data)
+        if frame is None:
+            return None
+
+        if self._host is not None and str(frame.ip_address) != self._host:
             self._logger.debug("Ignored frame of another device: %s", frame.ip_address)
             return None
 

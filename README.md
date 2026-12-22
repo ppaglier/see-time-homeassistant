@@ -49,21 +49,20 @@ Switching is **optional**: leave the credentials empty and the integration stays
 
 1. Go to **Settings** > **Devices & Services** > **+ Add Integration**
 2. Search for "See-Time"
-3. Enter the **IP address** of the plug, and keep the default **UDP port** (20003)
-4. Optionally, to switch the plug, fill in the **Password** and **User ID** (see below). Leave both empty to only read its state.
+3. The integration scans the network and lists the plugs it finds. **Select yours** and submit — it is added as a read-only device. If it is not listed, tick **My plug is not listed** to type its IP address instead.
 
-The integration waits up to 10 seconds for a message from the plug before it is added.
+That is all that is needed to read the plug's state. To switch it on and off, add the control credentials afterwards (see below).
 
-If the IP address of the plug changes, open the **⋮** menu of the integration and select **Reconfigure**. You can also add or change the credentials there.
+If the IP address of the plug changes, open the **⋮** menu of the integration and select **Reconfigure** to update it.
 
-### Control credentials (optional)
+### Switch the plug on and off (optional)
 
-Switching the plug needs two values that the plug does not broadcast:
+Switching the plug needs two values that the plug does not broadcast. Add them with the integration's **Configure** button (**Settings** > **Devices & Services** > **See-Time** > **Configure**):
 
 - **Password**: the device password set when the plug was paired.
 - **User ID**: the hexadecimal identifier the plug is paired with, for example `1a2b3c4d`.
 
-They are not shown in the mobile app; they can be read from a capture of the app's traffic (see [docs/protocol.md](docs/protocol.md)). When you enter them, Home Assistant checks them against the plug before saving.
+They are not shown in the mobile app; they can be read from a capture of the app's traffic (see [docs/protocol.md](docs/protocol.md)). When you enter them, Home Assistant checks them against the plug before saving, and the switch entity appears. Clear both to go back to read-only.
 
 ## Entities
 
@@ -83,7 +82,7 @@ They are not shown in the mobile app; they can be read from a capture of the app
 
 **No switch, or it fails to turn on/off**
 
-- The switch appears only when the password and the user ID are set. Add them with **Reconfigure**.
+- The switch appears only when the password and the user ID are set. Add them with **Configure**.
 - "The plug rejected the password or the user ID": the credentials are wrong; check them.
 - With Docker, the control port is TCP 10000, in addition to the UDP port. `network_mode: host` covers both.
 

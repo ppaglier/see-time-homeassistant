@@ -141,3 +141,27 @@ def test_open_fails_when_the_port_is_used(client: UdpClient, port: int) -> None:
         sock.bind(("0.0.0.0", port))
         with pytest.raises(OSError):
             client.open()
+
+
+def test_discover_lists_each_plug_once(client: UdpClient, sender: socket.socket) -> None:
+    """Test that discover returns one frame per plug, whatever address each one carries."""
+
+    stop = _send_repeatedly(
+        sender,
+        b"garbage",
+        build_frame(mac_address="68:c6:3a:00:00:01", ip_address="192.168.1.71"),
+        build_frame(mac_address="68:c6:3a:00:00:01", ip_address="192.168.1.71"),
+        build_frame(mac_address="68:c6:3a:00:00:02", ip_address="192.168.1.72"),
+    )
+    try:
+        plugs = client.discover(timeout=0.4)
+    finally:
+        stop.set()
+
+    assert sorted(frame.mac_address for frame in plugs) == ["68:C6:3A:00:00:01", "68:C6:3A:00:00:02"]
+
+
+def test_discover_returns_nothing_when_silent(client: UdpClient) -> None:
+    """Test that discover ends on its timeout when no plug broadcasts."""
+
+    assert client.discover(timeout=0.2) == []

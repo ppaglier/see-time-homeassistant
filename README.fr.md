@@ -49,21 +49,20 @@ La commande est **facultative** : laissez les identifiants vides et l'intégrati
 
 1. Allez dans **Paramètres** > **Appareils et services** > **+ Ajouter une intégration**
 2. Cherchez « See-Time »
-3. Saisissez l'**adresse IP** de la prise, et gardez le **port UDP** par défaut (20003)
-4. Facultatif, pour commander la prise : renseignez le **mot de passe** et l'**identifiant utilisateur** (voir ci-dessous). Laissez les deux vides pour seulement lire l'état.
+3. L'intégration scanne le réseau et liste les prises trouvées. **Sélectionnez la vôtre** et validez — elle est ajoutée en lecture seule. Si elle n'apparaît pas, cochez **Ma prise n'est pas dans la liste** pour saisir son adresse IP.
 
-L'intégration attend un message de la prise pendant 10 secondes au plus avant d'être ajoutée.
+C'est tout ce qu'il faut pour lire l'état de la prise. Pour l'allumer et l'éteindre, ajoutez ensuite les identifiants de commande (voir ci-dessous).
 
-Si l'adresse IP de la prise change, ouvrez le menu **⋮** de l'intégration et choisissez **Reconfigurer**. Vous pouvez aussi y ajouter ou modifier les identifiants.
+Si l'adresse IP de la prise change, ouvrez le menu **⋮** de l'intégration et choisissez **Reconfigurer** pour la mettre à jour.
 
-### Identifiants de commande (facultatif)
+### Allumer et éteindre la prise (facultatif)
 
-Commander la prise nécessite deux valeurs que la prise ne diffuse pas :
+Commander la prise nécessite deux valeurs que la prise ne diffuse pas. Ajoutez-les via le bouton **Configurer** de l'intégration (**Paramètres** > **Appareils et services** > **See-Time** > **Configurer**) :
 
 - **Mot de passe** : le mot de passe de l'appareil, défini lors de l'appairage de la prise.
 - **Identifiant utilisateur** : l'identifiant hexadécimal auquel la prise est appairée, par exemple `1a2b3c4d`.
 
-Ils ne sont pas affichés dans l'application mobile ; ils peuvent être lus dans une capture du trafic de l'application (voir [docs/protocol.md](docs/protocol.md)). À la saisie, Home Assistant les vérifie auprès de la prise avant d'enregistrer.
+Ils ne sont pas affichés dans l'application mobile ; ils peuvent être lus dans une capture du trafic de l'application (voir [docs/protocol.md](docs/protocol.md)). À la saisie, Home Assistant les vérifie auprès de la prise avant d'enregistrer, et l'interrupteur apparaît. Videz les deux pour revenir en lecture seule.
 
 ## Entités
 
@@ -83,7 +82,7 @@ Ils ne sont pas affichés dans l'application mobile ; ils peuvent être lus dans
 
 **Pas d'interrupteur, ou il n'allume/éteint pas**
 
-- L'interrupteur n'apparaît que si le mot de passe et l'identifiant utilisateur sont renseignés. Ajoutez-les via **Reconfigurer**.
+- L'interrupteur n'apparaît que si le mot de passe et l'identifiant utilisateur sont renseignés. Ajoutez-les via **Configurer**.
 - « La prise a refusé le mot de passe ou l'identifiant utilisateur » : les identifiants sont incorrects ; vérifiez-les.
 - Avec Docker, le port de commande est le TCP 10000, en plus du port UDP. `network_mode: host` couvre les deux.
 

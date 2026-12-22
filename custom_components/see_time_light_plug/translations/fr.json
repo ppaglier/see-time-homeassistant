@@ -3,64 +3,73 @@
     "step": {
       "user": {
         "title": "Ajouter une prise See-Time",
-        "description": "La prise doit être branchée et connectée au même réseau que Home Assistant. La vérification prend jusqu'à 10 secondes.",
+        "description": "Sélectionnez votre prise parmi celles détectées sur le réseau. Si elle n'apparaît pas, cochez la case ci-dessous pour saisir son adresse IP.",
         "data": {
-          "host": "Adresse IP",
-          "port": "Port UDP",
-          "password": "Mot de passe (facultatif)",
-          "user_id": "Identifiant utilisateur (facultatif)"
+          "plug": "Prise",
+          "manual": "Ma prise n'est pas dans la liste"
         },
         "data_description": {
-          "host": "L'adresse IPv4 de la prise sur votre réseau, par exemple 192.168.1.50.",
-          "port": "Le port sur lequel la prise diffuse son état. Gardez la valeur par défaut, sauf si vous savez qu'il est différent.",
-          "password": "Le mot de passe de l'appareil. Nécessaire, avec l'identifiant utilisateur, pour allumer et éteindre la prise. Laissez les deux vides pour seulement lire l'état de la prise.",
-          "user_id": "L'identifiant utilisateur hexadécimal auquel la prise est appairée, par exemple 1a2b3c4d. Nécessaire, avec le mot de passe, pour commander la prise."
+          "plug": "La prise détectée à ajouter.",
+          "manual": "Cochez pour saisir vous-même l'adresse IP."
+        }
+      },
+      "manual": {
+        "title": "Saisir l'adresse IP de la prise",
+        "description": "Entrez l'adresse IPv4 de la prise. Elle doit être allumée et sur le même réseau que Home Assistant. La vérification prend jusqu'à 10 secondes.",
+        "data": {
+          "host": "Adresse IP"
+        },
+        "data_description": {
+          "host": "L'adresse IPv4 de la prise sur votre réseau, par exemple 192.168.1.50."
         }
       },
       "reconfigure": {
         "title": "Reconfigurer la prise See-Time",
-        "description": "Mettez à jour les paramètres réseau et, si besoin, les identifiants de commande de la prise.",
+        "description": "Mettez à jour l'adresse IP de la prise si elle a changé. Pour modifier les identifiants de contrôle, utilisez plutôt « Configurer ».",
         "data": {
-          "host": "Adresse IP",
-          "port": "Port UDP",
-          "password": "Mot de passe (facultatif)",
-          "user_id": "Identifiant utilisateur (facultatif)"
+          "host": "Adresse IP"
         },
         "data_description": {
-          "host": "L'adresse IPv4 de la prise sur votre réseau, par exemple 192.168.1.50.",
-          "port": "Le port sur lequel la prise diffuse son état. Gardez la valeur par défaut, sauf si vous savez qu'il est différent.",
-          "password": "Le mot de passe de l'appareil. Nécessaire, avec l'identifiant utilisateur, pour allumer et éteindre la prise. Laissez les deux vides pour seulement lire l'état de la prise.",
-          "user_id": "L'identifiant utilisateur hexadécimal auquel la prise est appairée, par exemple 1a2b3c4d. Nécessaire, avec le mot de passe, pour commander la prise."
+          "host": "L'adresse IPv4 de la prise sur votre réseau, par exemple 192.168.1.50."
         }
       }
     },
     "error": {
-      "cannot_connect": "Aucun message reçu de la prise. Vérifiez son adresse IP, et que Home Assistant peut recevoir les diffusions UDP sur ce port.",
+      "cannot_connect": "Aucun message reçu de la prise. Vérifiez son adresse IP et que Home Assistant peut recevoir les diffusions UDP sur ce port.",
       "invalid_host": "Adresse IPv4 invalide",
       "port_unavailable": "Ce port UDP est déjà utilisé par un autre programme",
-      "incomplete_credentials": "Renseignez à la fois le mot de passe et l'identifiant utilisateur, ou laissez les deux vides.",
-      "invalid_user_id": "L'identifiant utilisateur doit être hexadécimal, par exemple 1a2b3c4d.",
-      "invalid_auth": "La prise a refusé le mot de passe ou l'identifiant utilisateur.",
-      "control_unreachable": "Impossible de joindre la prise sur son port de commande (TCP 10000).",
+      "select_plug": "Sélectionnez une prise, ou cochez la case pour saisir une adresse IP.",
       "unknown": "Une erreur inattendue s'est produite"
     },
     "abort": {
       "already_configured": "Cette prise est déjà configurée",
-      "reconfigure_successful": "Configuration mise à jour",
-      "wrong_device": "Cette adresse est celle d'une autre prise"
+      "reconfigure_successful": "Configuration mise à jour avec succès",
+      "wrong_device": "Cette adresse appartient à une autre prise"
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Options",
+        "description": "Ajoutez les identifiants de contrôle pour allumer et éteindre la prise. Laissez-les vides pour seulement lire son état.",
         "data": {
-          "log_level": "Niveau de log"
+          "log_level": "Niveau de journalisation",
+          "password": "Mot de passe (optionnel)",
+          "user_id": "Identifiant utilisateur (optionnel)"
         },
         "data_description": {
-          "log_level": "Le niveau de détail des logs de l'intégration."
+          "log_level": "Le niveau de détail des journaux de l'intégration.",
+          "password": "Le mot de passe de l'appareil. Nécessaire, avec l'identifiant utilisateur, pour allumer et éteindre la prise. Laissez les deux vides pour seulement lire l'état de la prise.",
+          "user_id": "L'identifiant utilisateur hexadécimal associé à la prise, par exemple 1a2b3c4d. Nécessaire, avec le mot de passe, pour contrôler la prise."
         }
       }
+    },
+    "error": {
+      "incomplete_credentials": "Renseignez le mot de passe et l'identifiant utilisateur, ou laissez les deux vides.",
+      "invalid_user_id": "L'identifiant utilisateur doit être hexadécimal, par exemple 1a2b3c4d.",
+      "invalid_auth": "La prise a refusé le mot de passe ou l'identifiant utilisateur.",
+      "control_unreachable": "Impossible de joindre la prise sur son port de contrôle (TCP 10000).",
+      "unknown": "Une erreur inattendue s'est produite"
     }
   },
   "entity": {

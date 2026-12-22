@@ -11,12 +11,19 @@ class UdpClientStub:
 
     def __init__(self) -> None:
         self.frame: SmartPlugFrame | None = None
+        self.discovered: list[SmartPlugFrame] | None = None
         self.receive_error: Exception | None = None
         self.open_error: OSError | None = None
         self.is_listening = False
         self._callback: Callable[[SmartPlugFrame], None] | None = None
         self._ready = threading.Event()
         self._stop = threading.Event()
+
+    def discover(self, timeout: float = 6.0) -> list[SmartPlugFrame]:
+        """Return the plugs the test exposes (self.frame by default)."""
+        if self.discovered is not None:
+            return list(self.discovered)
+        return [self.frame] if self.frame is not None else []
 
     def receive_packet(self, timeout: float = 5.0) -> SmartPlugFrame:
         """Return the frame given by the test."""

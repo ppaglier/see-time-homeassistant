@@ -5,6 +5,8 @@ from ipaddress import IPv4Address
 
 PLUG_IP = "192.168.1.70"
 PLUG_MAC = "68:c6:3a:98:83:ed"
+# The device id carried by the captured frames (broadcast on the network, not a secret).
+PLUG_DEVICE_ID = 0x5A242000
 
 FRAME_OFF = bytes.fromhex(
     "fef09f0004000200000000002302010000005a242000000005922a6b00000000000000000000f0fe0c00507269736520636f6e6e6563"

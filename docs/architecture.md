@@ -42,9 +42,12 @@ Tests sit next to the code they cover, in a `tests/` folder. Home Assistant end-
 - **Frames are matched with the IP address they contain**, not with the source address of the packet. Docker Desktop rewrites the source address, so filtering on it rejects every frame.
 - **Availability.** An unplugged device just goes silent. After `FRAME_TIMEOUT` without a frame, the coordinator reports an error and the entities become unavailable.
 - **Unique IDs use the MAC address**, so the IP address can change.
-- **Control is optional.** The switch is added only when the entry has a password and a user ID. Both are verified
-  during the config flow with a login, which does not change the state of the plug. `TcpControlClient` stays
-  synchronous, like `UdpClient`, and runs in an executor thread.
+- **Discovery.** The config flow listens on the broadcast port for a few seconds (`UdpClient.discover`) and lists the
+  plugs it finds, keyed by MAC address, so the user picks one instead of typing an IP. A manual step is the fallback.
+- **Control is optional.** A plug is added as a read-only device, and its `device_id` is stored so the credentials can
+  be verified later. The password and user ID are entered in the **options** (not the add flow): both are verified with
+  a login, which does not change the state of the plug, and the switch is added only once they are set. `TcpControlClient`
+  stays synchronous, like `UdpClient`, and runs in an executor thread.
 - **One connection per command.** The plug accepts one control connection at a time, so the platform sets
   `PARALLEL_UPDATES = 1` and each command opens, logs in, switches and closes. A connection dropped right after a
   previous one closed is retried once; a wrong password or a refused command is not.
