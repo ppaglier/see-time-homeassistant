@@ -21,3 +21,8 @@ class LogLevelEnum(StrEnum):
 
 
 DEFAULT_LOG_LEVEL = LogLevelEnum.WARNING
+
+DEFAULT_PORT = 20003
+# The plug sends a frame about every 1.5 seconds
+CONFIG_FLOW_TIMEOUT = 10.0
+FRAME_TIMEOUT = 30.0

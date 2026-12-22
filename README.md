@@ -1,0 +1,84 @@
+# See-Time Light Plug Home Assistant Integration
+
+[![Stable][release-badge]][release-link]
+
+**Languages** : [English](README.md) | [Français](README.fr.md)
+
+[release-badge]: https://img.shields.io/github/v/release/ppaglier/see-time-light-plug-homeassistant?label=release&sort=semver&logo=github
+[release-link]: https://github.com/ppaglier/see-time-light-plug-homeassistant/releases/latest
+[hacs-badge]: https://my.home-assistant.io/badges/hacs_repository.svg
+[hacs-link]: https://my.home-assistant.io/redirect/hacs_repository/?owner=ppaglier&repository=see-time-light-plug-homeassistant&category=integration
+
+## About
+
+This integration shows the state of a See-Time smart plug in Home Assistant. It is fully local: the plug broadcasts its state on your network about every 1.5 seconds, and the integration listens. Nothing is sent to the plug or to the cloud.
+
+## Features
+
+- **State**: whether the plug is switched on or off, updated within seconds
+- **Power**: the power drawn by the connected device, in watts
+- **Availability**: the entities become unavailable when the plug has been silent for 30 seconds
+
+**Not supported yet**: switching the plug on or off from Home Assistant.
+
+## Installation
+
+### Prerequisites
+
+- Home Assistant 2026.12.3 or newer
+- A plug already set up with its mobile app, on the same network as Home Assistant
+- A fixed IP address for the plug: reserve one in the DHCP settings of your router
+
+### Installation via HACS (Recommended)
+
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.][hacs-badge]][hacs-link]
+
+1. In **HACS**, open the **⋮** menu and select **Custom repositories**
+2. Add `https://github.com/ppaglier/see-time-light-plug-homeassistant` with the category **Integration**
+3. Search for "See Time Light Plug" and click **Download**
+4. Restart Home Assistant
+
+### Manual Installation
+
+1. Download the latest release from the [releases page](https://github.com/ppaglier/see-time-light-plug-homeassistant/releases)
+2. Copy its content to `<config_dir>/custom_components/see_time_light_plug/`
+3. Restart Home Assistant
+
+## Configuration
+
+1. Go to **Settings** > **Devices & Services** > **+ Add Integration**
+2. Search for "See Time Light Plug"
+3. Enter the **IP address** of the plug, and keep the default **UDP port** (20003)
+
+The integration waits up to 10 seconds for a message from the plug before it is added.
+
+If the IP address of the plug changes, open the **⋮** menu of the integration and select **Reconfigure**.
+
+## Entities
+
+| Entity | Type | Description |
+|---|---|---|
+| State | Binary sensor | `On` when the plug is switched on, `Off` otherwise |
+| Power | Sensor (W) | Power drawn by the connected device |
+
+## Troubleshooting
+
+**"No message received from the plug"**
+
+- Check the IP address of the plug in your router.
+- Home Assistant must be on the same network as the plug: broadcasts do not cross routers or VLANs.
+- With Docker, use `network_mode: host`, or publish the port with `20003:20003/udp`. With a published port, only one plug can be used.
+
+**More logs**: click **Configure** on the integration and set the log level to `debug`.
+
+## Removal
+
+Go to **Settings** > **Devices & Services**, open the integration, then select **Delete** in the **⋮** menu.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [developer guide](DEV_GUIDE.md).
+
+## License
+
+[MIT](LICENSE)

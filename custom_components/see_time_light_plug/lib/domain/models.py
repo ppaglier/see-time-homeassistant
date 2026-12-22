@@ -1,8 +1,13 @@
-from datetime import datetime
+from binascii import crc_hqx
+from datetime import UTC, datetime
 from ipaddress import IPv4Address
 from typing import Any
 
 from pydantic import BaseModel
+
+MAGIC_NUMBER = b"\xfe\xf0"
+CRC_SIZE = 4
+CRC_SEED = 0x1021
 
 # Configuration centralisée des champs connus de la trame
 FRAME_SCHEMA: dict[str, dict[str, Any]] = {
@@ -14,7 +19,7 @@ FRAME_SCHEMA: dict[str, dict[str, Any]] = {
     "sharing_disabled": {"start": 76, "size": 1},  # 76 -> 76
     "ip_address": {"start": 77, "size": 4},  # 77 -> 80
     "mac_address": {"start": 81, "size": 6},  # 81 -> 86
-    "hostname": {"start": 96, "size": 15, "start_with": b"STPlug_"},  # 96 -> 110
+    "hostname": {"start": 96, "size": 15},  # 96 -> 110
     "is_on": {"start": 135, "size": 1},  # 135 -> 135
     "power": {"start": 143, "size": 3},  # 143 -> 145
     "checksum": {"start": -4, "size": 4},  # data_length -> data_length-4 (les 4 derniers octets)
@@ -57,6 +62,14 @@ class SmartPlugFrame(BaseModel):
         MIN_LENGTH = 155
         if len(data) < MIN_LENGTH:
             raise ValueError(f"Trame trop courte : {len(data)} octets reçus (minimum {MIN_LENGTH} attendus).")
+        if not data.startswith(MAGIC_NUMBER):
+            raise ValueError(f"Trame inconnue : elle ne commence pas par {MAGIC_NUMBER.hex().upper()}.")
+
+        # Seule la première moitié du checksum est vérifiable : un CRC-16 du reste de la trame.
+        # La seconde moitié dépend d'une clé inconnue.
+        expected_crc = crc_hqx(data[:-CRC_SIZE], CRC_SEED).to_bytes(2, byteorder="little")
+        if data[-CRC_SIZE:-2] != expected_crc:
+            raise ValueError("Trame corrompue : CRC incorrect.")
 
         # --- Initialisation du curseur et des blocs inconnus ---
         cursor = 0
@@ -111,7 +124,7 @@ class SmartPlugFrame(BaseModel):
         # --- Timestamp ---
         cfg = FRAME_SCHEMA["timestamp"]
         skip_to(cfg["start"], "uptime_ticks")
-        timestamp = datetime.fromtimestamp(int.from_bytes(consume(cfg["size"]), byteorder="little"))
+        timestamp = datetime.fromtimestamp(int.from_bytes(consume(cfg["size"]), byteorder="little"), tz=UTC)
 
         # --- Device Name ---
         cfg = FRAME_SCHEMA["device_name"]
@@ -137,14 +150,7 @@ class SmartPlugFrame(BaseModel):
 
         # --- Hostname ---
         cfg = FRAME_SCHEMA["hostname"]
-        host_idx = cfg["start"]
-        start_with_index = data.find(cfg["start_with"], cursor)
-        if start_with_index != host_idx:
-            print(
-                f"DEBUG: Hostname marker found at index {start_with_index}, expected {cfg['start']}. Adjusting cursor."
-            )
-            host_idx = start_with_index
-        skip_to(host_idx, "mac_address")
+        skip_to(cfg["start"], "mac_address")
         hostname = consume(cfg["size"]).rstrip(b"\x00").decode("utf-8", errors="ignore")
 
         # --- Is On (État allumé/éteint) ---

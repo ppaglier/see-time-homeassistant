@@ -1,0 +1,61 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Ajouter une prise See-Time",
+        "description": "La prise doit être branchée et connectée au même réseau que Home Assistant. La vérification prend jusqu'à 10 secondes.",
+        "data": {
+          "host": "Adresse IP",
+          "port": "Port UDP"
+        },
+        "data_description": {
+          "host": "L'adresse IPv4 de la prise sur votre réseau, par exemple 192.168.1.50.",
+          "port": "Le port sur lequel la prise diffuse son état. Gardez la valeur par défaut, sauf si vous savez qu'il est différent."
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigurer la prise See-Time",
+        "description": "Mettez à jour les paramètres réseau de la prise.",
+        "data": {
+          "host": "Adresse IP",
+          "port": "Port UDP"
+        },
+        "data_description": {
+          "host": "L'adresse IPv4 de la prise sur votre réseau, par exemple 192.168.1.50.",
+          "port": "Le port sur lequel la prise diffuse son état. Gardez la valeur par défaut, sauf si vous savez qu'il est différent."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Aucun message reçu de la prise. Vérifiez son adresse IP, et que Home Assistant peut recevoir les diffusions UDP sur ce port.",
+      "invalid_host": "Adresse IPv4 invalide",
+      "port_unavailable": "Ce port UDP est déjà utilisé par un autre programme",
+      "unknown": "Une erreur inattendue s'est produite"
+    },
+    "abort": {
+      "already_configured": "Cette prise est déjà configurée",
+      "reconfigure_successful": "Configuration mise à jour",
+      "wrong_device": "Cette adresse est celle d'une autre prise"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options",
+        "data": {
+          "log_level": "Niveau de log"
+        },
+        "data_description": {
+          "log_level": "Le niveau de détail des logs de l'intégration."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "is_on": {
+        "name": "État"
+      }
+    }
+  }
+}

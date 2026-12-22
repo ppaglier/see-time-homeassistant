@@ -1,7 +1,7 @@
 import logging
 
-from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP, Platform
+from homeassistant.core import Event, HomeAssistant
 
 from custom_components.see_time_light_plug.apps.home_assistant.coordinators.data_coordinator import (
     SeeTimeLightPlugDataCoordinator,
@@ -15,9 +15,9 @@ from custom_components.see_time_light_plug.lib.infrastructure.providers.udp_clie
 
 
 class SeeTimeLightPlugHomeAssistantModule:
-    """Module to initialize the API using FastAPI."""
+    """Build the client and the coordinator, and handle setup and unload."""
 
-    PLATFORMS = [Platform.SENSOR]
+    PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
 
     def __init__(self) -> None:
         """
@@ -57,32 +57,33 @@ class SeeTimeLightPlugHomeAssistantModule:
 
         # ✅ store config entry data with reference to the module and coordinators
         self.entry.runtime_data = SeeTimeLightPlugConfigEntryData(
-            see_time_light_plug_home_assistant_module=self,  # type: ignore
+            see_time_light_plug_home_assistant_module=self,
         )
 
         await self.__load_coordinators()
 
-        # forward setup to sensor platform
+        # forward setup to the platforms
         await self.hass.config_entries.async_forward_entry_setups(self.entry, self.PLATFORMS)
+
+        # Home Assistant does not unload the entries when it stops: end the listening thread
+        self.entry.async_on_unload(
+            self.hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, self.__handle_home_assistant_stop)
+        )
 
         return True
 
     async def async_unload_entry(self) -> bool:
         """Unload the module."""
 
-        # Unload platforms FIRST before closing the client session
-        unload_ok = await self.hass.config_entries.async_unload_platforms(self.entry, self.PLATFORMS)
-
-        # Then unload coordinators
-        await self.__unload_coordinators()
-
-        return unload_ok
+        # The coordinator registers its own shutdown on the config entry: it stops the client after this
+        return await self.hass.config_entries.async_unload_platforms(self.entry, self.PLATFORMS)
 
     async def __load_coordinators(self) -> None:
         """Set up all coordinators."""
 
         self.data_coordinator = SeeTimeLightPlugDataCoordinator(entry=self.entry)
         await self.data_coordinator.async_config_entry_first_refresh()
+        await self.data_coordinator.async_start_listening()
 
-    async def __unload_coordinators(self) -> None:
-        """Unload all coordinators."""
+    async def __handle_home_assistant_stop(self, _event: Event) -> None:
+        await self.data_coordinator.async_shutdown()

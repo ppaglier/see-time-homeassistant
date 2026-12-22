@@ -1,0 +1,61 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a See-Time plug",
+        "description": "The plug must be plugged in and connected to the same network as Home Assistant. Checking it takes up to 10 seconds.",
+        "data": {
+          "host": "IP address",
+          "port": "UDP port"
+        },
+        "data_description": {
+          "host": "The IPv4 address of the plug on your network, for example 192.168.1.50.",
+          "port": "The port on which the plug broadcasts its state. Keep the default value unless you know it is different."
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure the See-Time plug",
+        "description": "Update the network settings of the plug.",
+        "data": {
+          "host": "IP address",
+          "port": "UDP port"
+        },
+        "data_description": {
+          "host": "The IPv4 address of the plug on your network, for example 192.168.1.50.",
+          "port": "The port on which the plug broadcasts its state. Keep the default value unless you know it is different."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "No message received from the plug. Check its IP address, and that Home Assistant can receive UDP broadcasts on this port.",
+      "invalid_host": "Invalid IPv4 address",
+      "port_unavailable": "This UDP port is already used by another program",
+      "unknown": "Unexpected error occurred"
+    },
+    "abort": {
+      "already_configured": "This plug is already configured",
+      "reconfigure_successful": "Configuration updated successfully",
+      "wrong_device": "This address belongs to another plug"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options",
+        "data": {
+          "log_level": "Log level"
+        },
+        "data_description": {
+          "log_level": "The level of detail of the integration logs."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "is_on": {
+        "name": "State"
+      }
+    }
+  }
+}

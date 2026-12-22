@@ -1,59 +1,111 @@
 import logging
 import socket
-from typing import Callable
+import threading
+import time
+from collections.abc import Callable
+
+from custom_components.see_time_light_plug.lib.domain.models import SmartPlugFrame
+
+BUFFER_SIZE = 2048
+# How often the listening loop checks whether it has to stop
+STOP_CHECK_INTERVAL = 1.0
 
 
 class UdpClient:
-    """Client UDP pur et synchrone, totalement indépendant de Home Assistant."""
+    """Synchronous UDP listener, independent of Home Assistant.
+
+    The plug broadcasts its state: nothing is ever sent to it.
+
+    Frames are matched with the IP address written *inside* the frame, not with the source address of the
+    packet: Docker's port forwarding rewrites the latter.
+    """
 
     def __init__(self, *, logger: logging.Logger, host: str, port: int) -> None:
         self._logger = logger
         self._host = host
         self._port = port
-        self._is_running = False
+        self._socket: socket.socket | None = None
+        self._stop_event = threading.Event()
 
-    def receive_packet(self, timeout: float = 5.0) -> bytes:
-        """Écoute synchrone d'une seule trame (pour la validation du Config Flow)."""
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            s.bind(("0.0.0.0", self._port))
-            s.settimeout(timeout)
+    def receive_packet(self, timeout: float = 5.0) -> SmartPlugFrame:
+        """Wait for one frame of the plug. Raises TimeoutError if none is received within the timeout."""
 
-            while True:
-                data, addr = s.recvfrom(1024)
+        deadline = time.monotonic() + timeout
+        with self._create_socket() as sock:
+            # The timeout covers the whole wait: frames of other devices must not extend it
+            while (remaining := deadline - time.monotonic()) > 0:
+                sock.settimeout(remaining)
+                data, _ = sock.recvfrom(BUFFER_SIZE)
+                frame = self._parse(data)
+                if frame is not None:
+                    return frame
 
-                if self._host and addr[0] != self._host:
-                    self._logger.debug("Paquet ignoré depuis une autre IP : %s", addr[0])
-                    continue
+        raise TimeoutError(f"No frame received from {self._host} on UDP port {self._port}")
 
-                self._logger.debug("Paquet validé depuis %s:%d (%d octets)", addr[0], addr[1], len(data))
-                return data
+    def open(self) -> None:
+        """Bind the socket used by wait_forever. Raises OSError if the port cannot be used."""
 
-    def wait_forever(self, callback: Callable[[bytes, tuple[str, int]], None]) -> None:
-        """Boucle d'écoute synchrone continue (à exécuter dans un thread séparé)."""
-        self._is_running = True
+        self._stop_event.clear()
+        self._socket = self._create_socket()
+        self._socket.settimeout(STOP_CHECK_INTERVAL)
+        self._logger.debug("Listening on UDP port %d", self._port)
 
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            s.bind(("0.0.0.0", self._port))
-            self._logger.info("Écouteur UDP continu démarré sur le port %d", self._port)
+    def wait_forever(self, callback: Callable[[SmartPlugFrame], None]) -> None:
+        """Call the callback for each frame of the plug, until close() is called.
 
-            while self._is_running:
+        Blocking: run it in its own thread, after open().
+        """
+
+        if self._socket is None:
+            raise RuntimeError("open() must be called before wait_forever()")
+
+        with self._socket as sock:
+            while not self._stop_event.is_set():
                 try:
-                    s.settimeout(1.0)  # Permet de vérifier self._is_running régulièrement
-                    data, addr = s.recvfrom(1024)
-
-                    if self._host and addr[0] != self._host:
-                        continue
-
-                    callback(data, addr)
-                except socket.timeout:
+                    data, _ = sock.recvfrom(BUFFER_SIZE)
+                except TimeoutError:
                     continue
-                except Exception as err:
-                    if self._is_running:
-                        self._logger.error("Erreur dans la boucle de réception UDP : %s", err)
+                except OSError as err:
+                    self._logger.error("UDP reception error: %s", err)
+                    # Do not spin if the error persists
+                    self._stop_event.wait(STOP_CHECK_INTERVAL)
+                    continue
+
+                frame = self._parse(data)
+                if frame is not None:
+                    callback(frame)
+
+        self._socket = None
+        self._logger.debug("Stopped listening on UDP port %d", self._port)
 
     def close(self) -> None:
-        """Arrête la boucle d'écoute synchrone."""
-        self._is_running = False
-        self._logger.info("Arrêt du client UDP demandé.")
+        """Ask wait_forever to stop. It returns, and frees the port, within STOP_CHECK_INTERVAL."""
+
+        self._stop_event.set()
+
+    def _create_socket(self) -> socket.socket:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            # Broadcasts are delivered to every socket bound with SO_REUSEADDR (Linux), so several plugs
+            # and the config flow can listen on the same port.
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            sock.bind(("0.0.0.0", self._port))
+        except OSError:
+            sock.close()
+            raise
+        return sock
+
+    def _parse(self, data: bytes) -> SmartPlugFrame | None:
+        """Parse a packet. Returns None if it is not a valid frame of this plug."""
+
+        try:
+            frame = SmartPlugFrame.from_raw_data(data)
+        except ValueError as err:
+            self._logger.debug("Ignored packet: %s", err)
+            return None
+
+        if str(frame.ip_address) != self._host:
+            self._logger.debug("Ignored frame of another device: %s", frame.ip_address)
+            return None
+
+        return frame

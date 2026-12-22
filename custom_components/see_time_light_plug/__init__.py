@@ -1,7 +1,7 @@
-""""""
+"""See-Time Light Plug integration for Home Assistant."""
 
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.typing import ConfigType
 
 from custom_components.see_time_light_plug.apps.home_assistant.entities.config_entry_data import (
     SeeTimeLightPlugConfigEntry,
@@ -16,7 +16,7 @@ PLATFORMS = SeeTimeLightPlugHomeAssistantModule.PLATFORMS
 __all__ = ["CONFIG_SCHEMA"]
 
 
-async def async_setup(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Set up the SeeTimeLightPlug component."""
 
     return True

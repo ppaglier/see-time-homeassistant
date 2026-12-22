@@ -1,7 +1,7 @@
 {
   "name": "See Time Light Plug",
   "country": "FR",
-  "homeassistant": "2025.10.3",
+  "homeassistant": "2026.12.3",
   "hacs": "2.0.0",
   "zip_release": true,
   "filename": "see-time-light-plug-homeassistant.zip"

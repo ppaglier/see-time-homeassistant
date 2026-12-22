@@ -17,7 +17,9 @@ services:
     networks:
       default:
     ports:
-      - 80:80
+      - ${HA_PORT:-80}:80
+      # The plug broadcasts its state on this port
+      - 20003:20003/udp
     volumes:
       - .:/app
       - ha_venv:/app/.venv
