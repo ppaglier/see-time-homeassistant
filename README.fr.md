@@ -1,6 +1,11 @@
+<p align="center">
+  <img src="custom_components/see_time/brand/logo.png" alt="See-Time" width="320">
+</p>
+
 # Intégration Home Assistant See-Time
 
 [![Stable][release-badge]][release-link]
+[![Qualité de l'intégration][quality-badge]][quality-link]
 [![Installations actives][active-badge]][active-link]
 [![Téléchargements totaux][all-downloads-badge]][all-downloads-link]
 [![Téléchargements de la dernière version][latest-downloads-badge]][latest-downloads-link]
@@ -10,6 +15,9 @@
 <!-- Dernière version -->
 [release-badge]: https://img.shields.io/github/v/release/ppaglier/see-time-homeassistant?label=release&sort=semver&logo=github
 [release-link]: https://github.com/ppaglier/see-time-homeassistant/releases/latest
+<!-- Integration quality -->
+[quality-badge]: https://img.shields.io/badge/quality-bronze-cd7f32
+[quality-link]: https://developers.home-assistant.io/docs/core/integration-quality-scale/#-bronze
 <!-- Installations actives -->
 [active-badge]: https://img.shields.io/badge/dynamic/json?url=https://analytics.home-assistant.io/custom_integrations.json&query=%24.see_time.total&color=brightgreen&label=installations%20actives&logo=homeassistant
 [active-link]: https://analytics.home-assistant.io/custom_integrations.json
@@ -23,7 +31,7 @@
 [hacs-badge]: https://my.home-assistant.io/badges/hacs_repository.svg
 [hacs-link]: https://my.home-assistant.io/redirect/hacs_repository/?owner=ppaglier&repository=see-time-homeassistant&category=integration
 
-## À propos
+## À propos de See-Time
 
 **See-Time** est une prise connectée Wi-Fi : elle allume ou éteint un appareil et mesure la puissance qu'il consomme.
 Ces prises utilisent le micrologiciel OGEMRAY et sont vendues sous plusieurs marques ; ce sont les mêmes appareils
@@ -283,6 +291,13 @@ Pour retirer l'intégration :
 
 Toutes les entités et l'appareil sont retirés. Pour supprimer aussi les fichiers, effacez le dossier
 `custom_components/see_time` du répertoire de configuration de Home Assistant et redémarrez.
+
+## Inspirations
+
+Ce projet s'inspire et s'appuie sur le travail de :
+
+- [aioswitcher de TomerFi](https://github.com/TomerFi/aioswitcher) — la documentation du protocole Switcher sur laquelle repose le format des trames de la prise.
+- [voltalis-homeassistant de ppaglier](https://github.com/ppaglier/voltalis-homeassistant) — la structure du projet, l'outillage et les conventions de documentation.
 
 ## Contribuer
 

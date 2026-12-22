@@ -1,6 +1,11 @@
+<p align="center">
+  <img src="custom_components/see_time/brand/logo.png" alt="See-Time" width="320">
+</p>
+
 # See-Time Home Assistant Integration
 
 [![Stable][release-badge]][release-link]
+[![Integration quality][quality-badge]][quality-link]
 [![Active installations][active-badge]][active-link]
 [![All downloads][all-downloads-badge]][all-downloads-link]
 [![Latest downloads][latest-downloads-badge]][latest-downloads-link]
@@ -10,6 +15,9 @@
 <!-- Latest release -->
 [release-badge]: https://img.shields.io/github/v/release/ppaglier/see-time-homeassistant?label=release&sort=semver&logo=github
 [release-link]: https://github.com/ppaglier/see-time-homeassistant/releases/latest
+<!-- Integration quality -->
+[quality-badge]: https://img.shields.io/badge/quality-bronze-cd7f32
+[quality-link]: https://developers.home-assistant.io/docs/core/integration-quality-scale/#-bronze
 <!-- Active installations -->
 [active-badge]: https://img.shields.io/badge/dynamic/json?url=https://analytics.home-assistant.io/custom_integrations.json&query=%24.see_time.total&color=brightgreen&label=active%20installations&logo=homeassistant
 [active-link]: https://analytics.home-assistant.io/custom_integrations.json
@@ -23,7 +31,7 @@
 [hacs-badge]: https://my.home-assistant.io/badges/hacs_repository.svg
 [hacs-link]: https://my.home-assistant.io/redirect/hacs_repository/?owner=ppaglier&repository=see-time-homeassistant&category=integration
 
-## About
+## About See-Time
 
 **See-Time** is a Wi-Fi smart plug: it switches a device on or off and measures the power it draws. The plugs run
 OGEMRAY firmware and are sold under several brands; they are the same "type 2" devices as some Switcher plugs.
@@ -268,6 +276,13 @@ To remove the integration:
 
 All entities and the device are removed. To also remove the files, delete the
 `custom_components/see_time` folder from your Home Assistant configuration directory and restart.
+
+## Inspirations
+
+This project was inspired by and built upon the work of:
+
+- [aioswitcher from TomerFi](https://github.com/TomerFi/aioswitcher) — the Switcher protocol documentation the plug's frame format is based on.
+- [voltalis-homeassistant from ppaglier](https://github.com/ppaglier/voltalis-homeassistant) — the project structure, tooling and documentation conventions.
 
 ## Contributing
 
