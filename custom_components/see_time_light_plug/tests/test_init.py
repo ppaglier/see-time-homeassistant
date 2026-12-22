@@ -19,8 +19,10 @@ from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.see_time_light_plug.const import DOMAIN, FRAME_TIMEOUT
 from custom_components.see_time_light_plug.lib.domain.tests.frame_factory import PLUG_MAC
+from custom_components.see_time_light_plug.lib.infrastructure.providers.plug_state_listener_stub import (
+    PlugStateListenerStub,
+)
 from custom_components.see_time_light_plug.tests.conftest import PushFrame
-from custom_components.see_time_light_plug.tests.udp_client_stub import UdpClientStub
 
 pytestmark = pytest.mark.e2e
 
@@ -92,7 +94,7 @@ async def test_unavailable_when_the_plug_stops_sending(
 
 
 async def test_unload_and_reload(
-    hass: HomeAssistant, config_entry: MockConfigEntry, udp_client: UdpClientStub, push_frame: PushFrame
+    hass: HomeAssistant, config_entry: MockConfigEntry, udp_client: PlugStateListenerStub, push_frame: PushFrame
 ) -> None:
     """Test that unloading ends the listening thread, and that the entry can be set up again."""
 
@@ -120,7 +122,7 @@ async def test_late_frame_is_ignored_after_unload(
 
 
 async def test_home_assistant_stop_ends_the_thread(
-    hass: HomeAssistant, config_entry: MockConfigEntry, udp_client: UdpClientStub, push_frame: PushFrame
+    hass: HomeAssistant, config_entry: MockConfigEntry, udp_client: PlugStateListenerStub, push_frame: PushFrame
 ) -> None:
     """Test that the listening thread ends when Home Assistant stops."""
 
@@ -133,7 +135,7 @@ async def test_home_assistant_stop_ends_the_thread(
 
 
 async def test_setup_retries_when_the_port_is_unavailable(
-    hass: HomeAssistant, config_entry: MockConfigEntry, udp_client: UdpClientStub
+    hass: HomeAssistant, config_entry: MockConfigEntry, udp_client: PlugStateListenerStub
 ) -> None:
     """Test that a port already used is retried later."""
 

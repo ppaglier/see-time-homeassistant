@@ -6,7 +6,7 @@ from homeassistant.helpers.typing import ConfigType
 from custom_components.see_time_light_plug.apps.home_assistant.entities.config_entry_data import (
     SeeTimeLightPlugConfigEntry,
 )
-from custom_components.see_time_light_plug.apps.home_assistant.see_time_light_plug_module import (
+from custom_components.see_time_light_plug.apps.home_assistant.home_assistant_module import (
     SeeTimeLightPlugHomeAssistantModule,
 )
 from custom_components.see_time_light_plug.const import CONFIG_SCHEMA

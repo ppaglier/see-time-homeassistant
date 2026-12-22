@@ -11,8 +11,8 @@ from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.see_time_light_plug.const import DOMAIN
+from custom_components.see_time_light_plug.lib.domain.shared.exceptions import SeeTimeControlException
 from custom_components.see_time_light_plug.lib.domain.tests.frame_factory import PLUG_MAC
-from custom_components.see_time_light_plug.lib.infrastructure.providers.tcp_control_client import PlugControlError
 from custom_components.see_time_light_plug.tests.conftest import PushFrame
 
 pytestmark = pytest.mark.e2e
@@ -100,7 +100,7 @@ async def test_turn_on_failure_is_reported(
     entity_id = await _setup(hass, config_entry_with_control)
     await push_frame(is_on=False)
 
-    control_client.set_state.side_effect = PlugControlError("boom")
+    control_client.set_state.side_effect = SeeTimeControlException("boom")
     with pytest.raises(HomeAssistantError):
         await _call(hass, "turn_on", entity_id)
     assert _state(hass, entity_id) == STATE_OFF

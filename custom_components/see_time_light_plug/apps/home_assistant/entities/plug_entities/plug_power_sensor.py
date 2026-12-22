@@ -1,13 +1,15 @@
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.const import UnitOfPower
 
-from custom_components.see_time_light_plug.apps.home_assistant.entities.base_entity import SeeTimeLightPlugBaseEntity
+from custom_components.see_time_light_plug.apps.home_assistant.entities.base_entities.see_time_plug_entity import (
+    SeeTimePlugEntity,
+)
 from custom_components.see_time_light_plug.apps.home_assistant.entities.config_entry_data import (
     SeeTimeLightPlugConfigEntry,
 )
 
 
-class PowerSensor(SeeTimeLightPlugBaseEntity, SensorEntity):
+class PlugPowerSensor(SeeTimePlugEntity, SensorEntity):
     """Power drawn by the device connected to the plug."""
 
     _attr_device_class = SensorDeviceClass.POWER
@@ -21,5 +23,5 @@ class PowerSensor(SeeTimeLightPlugBaseEntity, SensorEntity):
     @property
     def native_value(self) -> float | None:  # pyright: ignore[reportIncompatibleVariableOverride]
         """Return the power in watts."""
-        frame = self.coordinator.data
-        return frame.power if frame is not None else None
+        state = self.coordinator.data
+        return state.power if state is not None else None

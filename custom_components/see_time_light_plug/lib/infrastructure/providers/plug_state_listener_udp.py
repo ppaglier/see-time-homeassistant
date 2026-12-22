@@ -4,17 +4,18 @@ import threading
 import time
 from collections.abc import Callable
 
-from custom_components.see_time_light_plug.lib.domain.models import SmartPlugFrame
+from custom_components.see_time_light_plug.lib.domain.plug_management.plugs.plug_state import PlugState
+from custom_components.see_time_light_plug.lib.domain.shared.exceptions import SeeTimeValidationException
+from custom_components.see_time_light_plug.lib.domain.shared.providers.plug_state_listener import PlugStateListener
+from custom_components.see_time_light_plug.lib.infrastructure.dtos.see_time.plug_frame_payload import PlugFramePayload
 
 BUFFER_SIZE = 2048
 # How often the listening loop checks whether it has to stop
 STOP_CHECK_INTERVAL = 1.0
 
 
-class UdpClient:
-    """Synchronous UDP listener, independent of Home Assistant.
-
-    The plug broadcasts its state: nothing is ever sent to it.
+class PlugStateListenerUdp(PlugStateListener):
+    """PlugStateListener over UDP, on the standard socket module (no asyncio).
 
     Frames are matched with the IP address written *inside* the frame, not with the source address of the
     packet: Docker's port forwarding rewrites the latter. With host=None nothing is filtered, which is how
@@ -28,11 +29,11 @@ class UdpClient:
         self._socket: socket.socket | None = None
         self._stop_event = threading.Event()
 
-    def discover(self, timeout: float = 6.0) -> list[SmartPlugFrame]:
-        """Listen for `timeout` seconds and return the latest frame of each plug found, keyed by MAC address."""
+    def discover(self, timeout: float = 6.0) -> list[PlugState]:
+        """Listen for `timeout` seconds and return the latest state of each plug found, keyed by MAC address."""
 
         deadline = time.monotonic() + timeout
-        found: dict[str, SmartPlugFrame] = {}
+        found: dict[str, PlugState] = {}
         with self._create_socket() as sock:
             while (remaining := deadline - time.monotonic()) > 0:
                 sock.settimeout(remaining)
@@ -40,12 +41,12 @@ class UdpClient:
                     data, _ = sock.recvfrom(BUFFER_SIZE)
                 except TimeoutError:
                     break
-                frame = self._decode(data)
-                if frame is not None:
-                    found[frame.mac_address] = frame
+                state = self._decode(data)
+                if state is not None:
+                    found[state.mac_address] = state
         return list(found.values())
 
-    def receive_packet(self, timeout: float = 5.0) -> SmartPlugFrame:
+    def receive_packet(self, timeout: float = 5.0) -> PlugState:
         """Wait for one frame of the plug. Raises TimeoutError if none is received within the timeout."""
 
         deadline = time.monotonic() + timeout
@@ -54,9 +55,9 @@ class UdpClient:
             while (remaining := deadline - time.monotonic()) > 0:
                 sock.settimeout(remaining)
                 data, _ = sock.recvfrom(BUFFER_SIZE)
-                frame = self._parse(data)
-                if frame is not None:
-                    return frame
+                state = self._parse(data)
+                if state is not None:
+                    return state
 
         raise TimeoutError(f"No frame received from {self._host} on UDP port {self._port}")
 
@@ -68,7 +69,7 @@ class UdpClient:
         self._socket.settimeout(STOP_CHECK_INTERVAL)
         self._logger.debug("Listening on UDP port %d", self._port)
 
-    def wait_forever(self, callback: Callable[[SmartPlugFrame], None]) -> None:
+    def wait_forever(self, callback: Callable[[PlugState], None]) -> None:
         """Call the callback for each frame of the plug, until close() is called.
 
         Blocking: run it in its own thread, after open().
@@ -89,9 +90,9 @@ class UdpClient:
                     self._stop_event.wait(STOP_CHECK_INTERVAL)
                     continue
 
-                frame = self._parse(data)
-                if frame is not None:
-                    callback(frame)
+                state = self._parse(data)
+                if state is not None:
+                    callback(state)
 
         self._socket = None
         self._logger.debug("Stopped listening on UDP port %d", self._port)
@@ -113,24 +114,24 @@ class UdpClient:
             raise
         return sock
 
-    def _decode(self, data: bytes) -> SmartPlugFrame | None:
-        """Parse a packet into a frame. Returns None if it is not a valid frame of this plug."""
+    def _decode(self, data: bytes) -> PlugState | None:
+        """Parse a packet into a state. Returns None if it is not a valid frame of a plug."""
 
         try:
-            return SmartPlugFrame.from_raw_data(data)
-        except ValueError as err:
+            return PlugFramePayload.to_plug_state(data)
+        except SeeTimeValidationException as err:
             self._logger.debug("Ignored packet: %s", err)
             return None
 
-    def _parse(self, data: bytes) -> SmartPlugFrame | None:
-        """Parse a packet, keeping only the frames of the plug this client listens to."""
+    def _parse(self, data: bytes) -> PlugState | None:
+        """Parse a packet, keeping only the frames of the plug this listener is bound to."""
 
-        frame = self._decode(data)
-        if frame is None:
+        state = self._decode(data)
+        if state is None:
             return None
 
-        if self._host is not None and str(frame.ip_address) != self._host:
-            self._logger.debug("Ignored frame of another device: %s", frame.ip_address)
+        if self._host is not None and state.ip_address != self._host:
+            self._logger.debug("Ignored frame of another device: %s", state.ip_address)
             return None
 
-        return frame
+        return state

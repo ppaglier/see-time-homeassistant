@@ -6,6 +6,13 @@ from collections.abc import Callable
 
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
+from custom_components.see_time_light_plug.lib.domain.shared.exceptions import (
+    SeeTimeAuthenticationException,
+    SeeTimeConnectionException,
+    SeeTimeControlException,
+)
+from custom_components.see_time_light_plug.lib.domain.shared.providers.plug_controller import PlugController
+
 # Seed of the CRC-16 used everywhere in the protocol (same as the broadcast frames).
 CRC_SEED = 0x1021
 # The frame header is a fixed block; the body length field counts the header, the payload and the trailer.
@@ -36,18 +43,6 @@ MAX_ATTEMPTS = 2
 RETRY_DELAY = 0.5
 
 
-class PlugControlError(Exception):
-    """A control command could not be carried out."""
-
-
-class PlugConnectionError(PlugControlError):
-    """Reaching or talking to the plug failed. A transient error, worth retrying."""
-
-
-class PlugAuthenticationError(PlugControlError):
-    """The plug rejected the credentials (wrong password or user id)."""
-
-
 def _le(value: int, size: int) -> bytes:
     """Little-endian bytes of an unsigned integer."""
     return value.to_bytes(size, "little")
@@ -58,13 +53,13 @@ def _crc16(data: bytes) -> int:
     return crc_hqx(data, CRC_SEED)
 
 
-class TcpControlClient:
-    """Switch the plug on or off over TCP, independent of Home Assistant.
+class PlugControllerTcp(PlugController):
+    """PlugController over TCP, independent of Home Assistant.
 
     The plug accepts commands on TCP port 10000. Each command opens a short-lived connection, logs in with a
     nonce challenge, sends the switch frame, then closes: the plug broadcasts its new state on UDP by itself.
 
-    This client is synchronous (standard ``socket``): the Home Assistant layer runs it in an executor thread.
+    Synchronous (standard ``socket``): the Home Assistant layer runs it in an executor thread.
     """
 
     def __init__(
@@ -85,7 +80,7 @@ class TcpControlClient:
         self._timeout = timeout
 
     def set_state(self, *, device_id: int, on: bool) -> None:
-        """Switch the plug on or off. Raises PlugControlError if the plug does not accept the command."""
+        """Switch the plug on or off. Raises SeeTimeControlException if the plug refuses the command."""
 
         def command(sock: socket.socket) -> None:
             self._login(sock, device_id)
@@ -93,13 +88,13 @@ class TcpControlClient:
             answer = self._read_frame(sock, BUSINESS_CODE_CONTROL)
             status = answer[15]
             if status != 0x00:
-                raise PlugControlError(f"the plug refused the command (status {status:#04x})")
+                raise SeeTimeControlException(f"the plug refused the command (status {status:#04x})")
 
         self._run(command)
         self._logger.debug("Plug switched %s", "on" if on else "off")
 
     def verify_credentials(self, *, device_id: int) -> None:
-        """Log in and disconnect, without touching the state. Raises PlugAuthenticationError if it fails."""
+        """Log in and disconnect, without touching the state. Raises SeeTimeAuthenticationException if it fails."""
 
         self._run(lambda sock: self._login(sock, device_id))
         self._logger.debug("Credentials accepted by the plug")
@@ -112,7 +107,7 @@ class TcpControlClient:
                 with self._connect() as sock:
                     action(sock)
                 return
-            except PlugConnectionError:
+            except SeeTimeConnectionException:
                 # The credentials and the command are not at fault here: a fresh connection usually works.
                 if attempt + 1 >= MAX_ATTEMPTS:
                     raise
@@ -123,12 +118,12 @@ class TcpControlClient:
         try:
             sock = socket.create_connection((self._host, self._port), timeout=self._timeout)
         except OSError as err:
-            raise PlugConnectionError(f"cannot reach the plug at {self._host}:{self._port}: {err}") from err
+            raise SeeTimeConnectionException(f"cannot reach the plug at {self._host}:{self._port}: {err}") from err
         sock.settimeout(self._timeout)
         return sock
 
     def _login(self, sock: socket.socket, device_id: int) -> None:
-        """Run the nonce handshake and the login. Raises PlugAuthenticationError on rejection."""
+        """Run the nonce handshake and the login. Raises SeeTimeAuthenticationException on rejection."""
 
         self._send(sock, self._build_handshake_frame(device_id))
         handshake = self._read_frame(sock, BUSINESS_CODE_HANDSHAKE)
@@ -138,7 +133,7 @@ class TcpControlClient:
         answer = self._read_frame(sock, BUSINESS_CODE_LOGIN)
         status = answer[15]
         if status != 0x00:
-            raise PlugAuthenticationError(f"the plug rejected the login (status {status:#04x})")
+            raise SeeTimeAuthenticationException(f"the plug rejected the login (status {status:#04x})")
 
     def _build_handshake_frame(self, device_id: int) -> bytes:
         """Build the a6 frame that asks the plug for a login nonce."""
@@ -210,7 +205,7 @@ class TcpControlClient:
         try:
             sock.sendall(frame)
         except OSError as err:
-            raise PlugConnectionError(f"sending a frame to the plug failed: {err}") from err
+            raise SeeTimeConnectionException(f"sending a frame to the plug failed: {err}") from err
 
     def _read_frame(self, sock: socket.socket, business_code: int) -> bytes:
         """Read until a complete frame of the expected business code arrives, ignoring any other frame."""
@@ -224,14 +219,16 @@ class TcpControlClient:
 
             remaining = deadline - time.monotonic()
             if remaining <= 0:
-                raise PlugConnectionError(f"no answer {business_code:#06x} from the plug within {self._timeout}s")
+                raise SeeTimeConnectionException(
+                    f"no answer {business_code:#06x} from the plug within {self._timeout}s"
+                )
             sock.settimeout(remaining)
             try:
                 chunk = sock.recv(BUFFER_SIZE)
             except OSError as err:
-                raise PlugConnectionError(f"reading the plug answer failed: {err}") from err
+                raise SeeTimeConnectionException(f"reading the plug answer failed: {err}") from err
             if not chunk:
-                raise PlugConnectionError("the plug closed the connection before answering")
+                raise SeeTimeConnectionException("the plug closed the connection before answering")
             buffer += chunk
 
     @staticmethod

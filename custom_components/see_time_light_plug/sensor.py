@@ -4,7 +4,9 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from custom_components.see_time_light_plug.apps.home_assistant.entities.config_entry_data import (
     SeeTimeLightPlugConfigEntry,
 )
-from custom_components.see_time_light_plug.apps.home_assistant.entities.power_sensor import PowerSensor
+from custom_components.see_time_light_plug.apps.home_assistant.entities.plug_entities.plug_power_sensor import (
+    PlugPowerSensor,
+)
 
 # The coordinator pushes the updates: entities never fetch anything
 PARALLEL_UPDATES = 0
@@ -17,4 +19,4 @@ async def async_setup_entry(
 ) -> None:
     """Set up See-Time sensors from a config entry."""
 
-    async_add_entities([PowerSensor(entry)])
+    async_add_entities([PlugPowerSensor(entry)])

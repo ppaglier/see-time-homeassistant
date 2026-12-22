@@ -1,13 +1,15 @@
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
 
-from custom_components.see_time_light_plug.apps.home_assistant.entities.base_entity import SeeTimeLightPlugBaseEntity
+from custom_components.see_time_light_plug.apps.home_assistant.entities.base_entities.see_time_plug_entity import (
+    SeeTimePlugEntity,
+)
 from custom_components.see_time_light_plug.apps.home_assistant.entities.config_entry_data import (
     SeeTimeLightPlugConfigEntry,
 )
 
 
-class IsOnBinarySensor(SeeTimeLightPlugBaseEntity, BinarySensorEntity):
-    """Whether the plug is switched on. Read-only: the integration does not control the plug."""
+class PlugStateBinarySensor(SeeTimePlugEntity, BinarySensorEntity):
+    """Whether the plug is switched on."""
 
     _attr_translation_key = "is_on"
     _attr_device_class = BinarySensorDeviceClass.POWER
@@ -18,5 +20,5 @@ class IsOnBinarySensor(SeeTimeLightPlugBaseEntity, BinarySensorEntity):
     @property
     def is_on(self) -> bool | None:  # pyright: ignore[reportIncompatibleVariableOverride]
         """Return the state of the plug."""
-        frame = self.coordinator.data
-        return frame.is_on if frame is not None else None
+        state = self.coordinator.data
+        return state.is_on if state is not None else None

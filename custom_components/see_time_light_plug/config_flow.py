@@ -20,13 +20,21 @@ from custom_components.see_time_light_plug.const import (
     DOMAIN,
     LogLevelEnum,
 )
-from custom_components.see_time_light_plug.lib.domain.models import SmartPlugFrame
-from custom_components.see_time_light_plug.lib.infrastructure.providers.tcp_control_client import (
-    PlugAuthenticationError,
-    PlugControlError,
-    TcpControlClient,
+from custom_components.see_time_light_plug.lib.application.plug_management.commands.verify_credentials_command import (  # noqa: E501
+    VerifyCredentialsCommand,
 )
-from custom_components.see_time_light_plug.lib.infrastructure.providers.udp_client import UdpClient
+from custom_components.see_time_light_plug.lib.application.plug_management.handlers.verify_credentials_handler import (  # noqa: E501
+    VerifyCredentialsHandler,
+)
+from custom_components.see_time_light_plug.lib.domain.plug_management.plugs.plug_state import PlugState
+from custom_components.see_time_light_plug.lib.domain.shared.exceptions import (
+    SeeTimeAuthenticationException,
+    SeeTimeException,
+)
+from custom_components.see_time_light_plug.lib.infrastructure.providers.plug_controller_tcp import PlugControllerTcp
+from custom_components.see_time_light_plug.lib.infrastructure.providers.plug_state_listener_udp import (
+    PlugStateListenerUdp,
+)
 
 logger = logging.getLogger("seeTimeLightPlug-home_assistant")
 
@@ -56,12 +64,13 @@ def parse_credentials(password_raw: str | None, user_id_raw: str | None) -> tupl
 async def verify_credentials(hass: Any, *, host: str, password: str, user_id: int, device_id: int) -> None:
     """Log in to the control channel to check the credentials. Does not change the state of the plug."""
 
-    client = TcpControlClient(logger=logger, host=host, password=password, user_id=user_id)
+    controller = PlugControllerTcp(logger=logger, host=host, password=password, user_id=user_id)
+    handler = VerifyCredentialsHandler(logger=logger, plug_controller=controller)
     try:
-        await hass.async_add_executor_job(partial(client.verify_credentials, device_id=device_id))
-    except PlugAuthenticationError as err:
+        await hass.async_add_executor_job(partial(handler.handle, VerifyCredentialsCommand(device_id=device_id)))
+    except SeeTimeAuthenticationException as err:
         raise FlowError("invalid_auth") from err
-    except PlugControlError as err:
+    except SeeTimeException as err:
         logger.error("Control channel unreachable: %s", err)
         raise FlowError("control_unreachable") from err
 
@@ -72,9 +81,9 @@ class SeeTimeLightPlugConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     def __init__(self) -> None:
-        self._discovered: dict[str, SmartPlugFrame] = {}
+        self._discovered: dict[str, PlugState] = {}
 
-    async def __receive_frame(self, *, host: str) -> SmartPlugFrame:
+    async def __receive_frame(self, *, host: str) -> PlugState:
         """Validate a host by waiting for one of its frames."""
 
         try:
@@ -82,7 +91,7 @@ class SeeTimeLightPlugConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         except ValueError as err:
             raise FlowError("invalid_host") from err
 
-        client = UdpClient(logger=logger, host=str(ip_address), port=DEFAULT_PORT)
+        client = PlugStateListenerUdp(logger=logger, host=str(ip_address), port=DEFAULT_PORT)
         try:
             return await self.hass.async_add_executor_job(client.receive_packet, CONFIG_FLOW_TIMEOUT)
         except TimeoutError as err:
@@ -91,7 +100,7 @@ class SeeTimeLightPlugConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             logger.error("Unable to listen on UDP port %d: %s", DEFAULT_PORT, err)
             raise FlowError("port_unavailable") from err
 
-    async def __create_entry(self, frame: SmartPlugFrame) -> config_entries.ConfigFlowResult:
+    async def __create_entry(self, frame: PlugState) -> config_entries.ConfigFlowResult:
         """Create a read-only entry for a plug. Control credentials are added later, in the options."""
 
         data = {"host": str(frame.ip_address), "port": DEFAULT_PORT, "device_id": frame.device_id}
@@ -118,7 +127,7 @@ class SeeTimeLightPlugConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """Discover the plugs on the network and let the user pick one."""
 
         if user_input is None:
-            client = UdpClient(logger=logger, port=DEFAULT_PORT)
+            client = PlugStateListenerUdp(logger=logger, port=DEFAULT_PORT)
             try:
                 frames = await self.hass.async_add_executor_job(client.discover, DISCOVERY_TIMEOUT)
             except OSError as err:
@@ -205,7 +214,7 @@ class SeeTimeLightPlugOptionsFlowHandler(config_entries.OptionsFlow):
         device_id = self._config_entry.data.get("device_id")
         if device_id is not None:
             return int(device_id)
-        client = UdpClient(logger=logger, host=self._config_entry.data["host"], port=DEFAULT_PORT)
+        client = PlugStateListenerUdp(logger=logger, host=self._config_entry.data["host"], port=DEFAULT_PORT)
         frame = await self.hass.async_add_executor_job(client.receive_packet, CONFIG_FLOW_TIMEOUT)
         return frame.device_id
 

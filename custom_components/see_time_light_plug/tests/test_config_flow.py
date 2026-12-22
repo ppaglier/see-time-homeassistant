@@ -17,18 +17,20 @@ from custom_components.see_time_light_plug.const import (
     DEFAULT_PORT,
     DOMAIN,
 )
-from custom_components.see_time_light_plug.lib.domain.models import SmartPlugFrame
+from custom_components.see_time_light_plug.lib.domain.shared.exceptions import (
+    SeeTimeAuthenticationException,
+    SeeTimeConnectionException,
+)
 from custom_components.see_time_light_plug.lib.domain.tests.frame_factory import (
     PLUG_DEVICE_ID,
     PLUG_IP,
     PLUG_MAC,
     build_frame,
 )
-from custom_components.see_time_light_plug.lib.infrastructure.providers.tcp_control_client import (
-    PlugAuthenticationError,
-    PlugConnectionError,
+from custom_components.see_time_light_plug.lib.infrastructure.dtos.see_time.plug_frame_payload import PlugFramePayload
+from custom_components.see_time_light_plug.lib.infrastructure.providers.plug_state_listener_stub import (
+    PlugStateListenerStub,
 )
-from custom_components.see_time_light_plug.tests.udp_client_stub import UdpClientStub
 
 pytestmark = pytest.mark.e2e
 
@@ -37,10 +39,10 @@ READ_ONLY_DATA = {"host": PLUG_IP, "port": DEFAULT_PORT, "device_id": PLUG_DEVIC
 
 
 @pytest.fixture(autouse=True)
-def patch_client(udp_client: UdpClientStub) -> Generator[None]:
+def patch_client(udp_client: PlugStateListenerStub) -> Generator[None]:
     """Replace the UDP client, and skip the setup of the created entries."""
     with (
-        patch("custom_components.see_time_light_plug.config_flow.UdpClient", return_value=udp_client),
+        patch("custom_components.see_time_light_plug.config_flow.PlugStateListenerUdp", return_value=udp_client),
         patch("custom_components.see_time_light_plug.async_setup_entry", return_value=True),
     ):
         yield
@@ -86,7 +88,7 @@ async def test_discovery_requires_a_selection(hass: HomeAssistant) -> None:
 
 
 async def test_discovery_falls_back_to_manual_when_nothing_is_found(
-    hass: HomeAssistant, udp_client: UdpClientStub
+    hass: HomeAssistant, udp_client: PlugStateListenerStub
 ) -> None:
     """Test that the manual step is shown when no plug broadcasts on the network."""
 
@@ -115,7 +117,7 @@ async def test_discovery_manual_checkbox_opens_the_manual_step(hass: HomeAssista
 async def test_discovery_falls_back_to_manual_when_the_port_is_busy(hass: HomeAssistant) -> None:
     """Test that the manual step is shown when discovery cannot bind the UDP port."""
 
-    with patch("custom_components.see_time_light_plug.config_flow.UdpClient") as client_class:
+    with patch("custom_components.see_time_light_plug.config_flow.PlugStateListenerUdp") as client_class:
         client_class.return_value.discover.side_effect = OSError("busy")
         result = await _start(hass)
 
@@ -137,7 +139,7 @@ async def test_discovery_falls_back_to_manual_when_the_port_is_busy(hass: HomeAs
 )
 async def test_manual_step_errors(
     hass: HomeAssistant,
-    udp_client: UdpClientStub,
+    udp_client: PlugStateListenerStub,
     receive_error: Exception | None,
     host: str,
     expected_error: str,
@@ -158,12 +160,14 @@ async def test_manual_step_errors(
     assert result["type"] is FlowResultType.CREATE_ENTRY
 
 
-async def test_discovery_updates_the_address_of_a_known_plug(hass: HomeAssistant, udp_client: UdpClientStub) -> None:
+async def test_discovery_updates_the_address_of_a_known_plug(
+    hass: HomeAssistant, udp_client: PlugStateListenerStub
+) -> None:
     """Test that a plug whose IP address changed is not added twice."""
 
     entry = MockConfigEntry(domain=DOMAIN, unique_id=PLUG_MAC, data=READ_ONLY_DATA)
     entry.add_to_hass(hass)
-    udp_client.frame = SmartPlugFrame.from_raw_data(build_frame(ip_address="192.168.1.80"))
+    udp_client.state = PlugFramePayload.to_plug_state(build_frame(ip_address="192.168.1.80"))
 
     result = await _start(hass)
     result = await _configure(hass, result["flow_id"], {"plug": PLUG_MAC})
@@ -176,7 +180,7 @@ async def test_discovery_updates_the_address_of_a_known_plug(hass: HomeAssistant
 # --- Reconfigure -----------------------------------------------------------
 
 
-async def test_reconfigure(hass: HomeAssistant, udp_client: UdpClientStub) -> None:
+async def test_reconfigure(hass: HomeAssistant, udp_client: PlugStateListenerStub) -> None:
     """Test the reconfigure step: an error, then a new IP address."""
 
     entry = MockConfigEntry(domain=DOMAIN, unique_id=PLUG_MAC, data=READ_ONLY_DATA)
@@ -189,19 +193,21 @@ async def test_reconfigure(hass: HomeAssistant, udp_client: UdpClientStub) -> No
     assert result["errors"] == {"base": "cannot_connect"}
 
     udp_client.receive_error = None
-    udp_client.frame = SmartPlugFrame.from_raw_data(build_frame(ip_address="192.168.1.80"))
+    udp_client.state = PlugFramePayload.to_plug_state(build_frame(ip_address="192.168.1.80"))
     result = await _configure(hass, result["flow_id"], {"host": "192.168.1.80"})
     assert result["reason"] == "reconfigure_successful"
     assert entry.data == {**READ_ONLY_DATA, "host": "192.168.1.80"}
 
 
-async def test_reconfigure_keeps_the_control_credentials(hass: HomeAssistant, udp_client: UdpClientStub) -> None:
+async def test_reconfigure_keeps_the_control_credentials(
+    hass: HomeAssistant, udp_client: PlugStateListenerStub
+) -> None:
     """Test that updating the address does not drop the credentials stored in the options."""
 
     data = {**READ_ONLY_DATA, CONF_PASSWORD: "test-password", CONF_USER_ID: 0x1A2B3C4D}
     entry = MockConfigEntry(domain=DOMAIN, unique_id=PLUG_MAC, data=data)
     entry.add_to_hass(hass)
-    udp_client.frame = SmartPlugFrame.from_raw_data(build_frame(ip_address="192.168.1.80"))
+    udp_client.state = PlugFramePayload.to_plug_state(build_frame(ip_address="192.168.1.80"))
 
     result = await entry.start_reconfigure_flow(hass)
     result = await _configure(hass, result["flow_id"], {"host": "192.168.1.80"})
@@ -212,12 +218,12 @@ async def test_reconfigure_keeps_the_control_credentials(hass: HomeAssistant, ud
     assert entry.data["host"] == "192.168.1.80"
 
 
-async def test_reconfigure_rejects_another_plug(hass: HomeAssistant, udp_client: UdpClientStub) -> None:
+async def test_reconfigure_rejects_another_plug(hass: HomeAssistant, udp_client: PlugStateListenerStub) -> None:
     """Test that an entry cannot be moved to another plug."""
 
     entry = MockConfigEntry(domain=DOMAIN, unique_id=PLUG_MAC, data=READ_ONLY_DATA)
     entry.add_to_hass(hass)
-    udp_client.frame = SmartPlugFrame.from_raw_data(build_frame(mac_address="68:c6:3a:00:00:01"))
+    udp_client.state = PlugFramePayload.to_plug_state(build_frame(mac_address="68:c6:3a:00:00:01"))
 
     result = await entry.start_reconfigure_flow(hass)
     result = await _configure(hass, result["flow_id"], {"host": PLUG_IP})
@@ -255,7 +261,7 @@ async def test_options_add_credentials_to_enable_control(hass: HomeAssistant) ->
 
     control_client = MagicMock()
     with patch(
-        "custom_components.see_time_light_plug.config_flow.TcpControlClient", return_value=control_client
+        "custom_components.see_time_light_plug.config_flow.PlugControllerTcp", return_value=control_client
     ) as client_class:
         result = dict(
             await hass.config_entries.options.async_configure(
@@ -277,8 +283,12 @@ async def test_options_add_credentials_to_enable_control(hass: HomeAssistant) ->
         ({CONF_PASSWORD: "test-password"}, None, "incomplete_credentials"),
         ({CONF_USER_ID: "1a2b3c4d"}, None, "incomplete_credentials"),
         ({CONF_PASSWORD: "test-password", CONF_USER_ID: "nothex"}, None, "invalid_user_id"),
-        ({CONF_PASSWORD: "test-password", CONF_USER_ID: "1a2b3c4d"}, PlugAuthenticationError(), "invalid_auth"),
-        ({CONF_PASSWORD: "test-password", CONF_USER_ID: "1a2b3c4d"}, PlugConnectionError(), "control_unreachable"),
+        ({CONF_PASSWORD: "test-password", CONF_USER_ID: "1a2b3c4d"}, SeeTimeAuthenticationException(), "invalid_auth"),
+        (
+            {CONF_PASSWORD: "test-password", CONF_USER_ID: "1a2b3c4d"},
+            SeeTimeConnectionException(),
+            "control_unreachable",
+        ),
     ],
 )
 async def test_options_credential_errors(
@@ -294,7 +304,7 @@ async def test_options_credential_errors(
 
     control_client = MagicMock()
     control_client.verify_credentials.side_effect = verify_error
-    with patch("custom_components.see_time_light_plug.config_flow.TcpControlClient", return_value=control_client):
+    with patch("custom_components.see_time_light_plug.config_flow.PlugControllerTcp", return_value=control_client):
         result = dict(
             await hass.config_entries.options.async_configure(
                 result["flow_id"], {CONF_LOG_LEVEL: "warning", **extra_input}
@@ -330,7 +340,7 @@ async def test_options_read_device_id_from_a_frame_for_legacy_entries(hass: Home
     result = await _open_options(hass, entry)
 
     control_client = MagicMock()
-    with patch("custom_components.see_time_light_plug.config_flow.TcpControlClient", return_value=control_client):
+    with patch("custom_components.see_time_light_plug.config_flow.PlugControllerTcp", return_value=control_client):
         result = dict(
             await hass.config_entries.options.async_configure(
                 result["flow_id"],

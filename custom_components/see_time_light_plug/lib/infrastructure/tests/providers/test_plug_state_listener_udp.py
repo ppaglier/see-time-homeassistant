@@ -1,4 +1,4 @@
-"""Tests for the UDP client, with real sockets on the loopback interface."""
+"""Tests for the UDP plug-state listener, with real sockets on the loopback interface."""
 
 import logging
 import socket
@@ -9,9 +9,11 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from custom_components.see_time_light_plug.lib.domain.models import SmartPlugFrame
+from custom_components.see_time_light_plug.lib.domain.plug_management.plugs.plug_state import PlugState
 from custom_components.see_time_light_plug.lib.domain.tests.frame_factory import PLUG_IP, build_frame
-from custom_components.see_time_light_plug.lib.infrastructure.providers.udp_client import UdpClient
+from custom_components.see_time_light_plug.lib.infrastructure.providers.plug_state_listener_udp import (
+    PlugStateListenerUdp,
+)
 
 pytestmark = [pytest.mark.integration, pytest.mark.enable_socket]
 
@@ -25,9 +27,9 @@ def port(socket_enabled: None) -> int:
 
 
 @pytest.fixture
-def client(port: int) -> UdpClient:
+def client(port: int) -> PlugStateListenerUdp:
     """Return a client listening to the plug."""
-    return UdpClient(logger=logging.getLogger("test"), host=PLUG_IP, port=port)
+    return PlugStateListenerUdp(logger=logging.getLogger("test"), host=PLUG_IP, port=port)
 
 
 @pytest.fixture
@@ -54,7 +56,7 @@ def _send_repeatedly(sender: socket.socket, *packets: bytes) -> threading.Event:
     return stop
 
 
-def test_receive_packet_ignores_the_source_address(client: UdpClient, sender: socket.socket) -> None:
+def test_receive_packet_ignores_the_source_address(client: PlugStateListenerUdp, sender: socket.socket) -> None:
     """Test that the frame is matched with the address it contains, as Docker rewrites the source address."""
 
     stop = _send_repeatedly(sender, b"garbage", build_frame(ip_address="192.168.1.71"), build_frame(is_on=True))
@@ -67,7 +69,7 @@ def test_receive_packet_ignores_the_source_address(client: UdpClient, sender: so
     assert frame.is_on is True
 
 
-def test_receive_packet_times_out_despite_other_devices(client: UdpClient, sender: socket.socket) -> None:
+def test_receive_packet_times_out_despite_other_devices(client: PlugStateListenerUdp, sender: socket.socket) -> None:
     """Test that the frames of another device do not extend the timeout."""
 
     stop = _send_repeatedly(sender, build_frame(ip_address="192.168.1.71"))
@@ -81,13 +83,13 @@ def test_receive_packet_times_out_despite_other_devices(client: UdpClient, sende
     assert time.monotonic() - start < 1
 
 
-def test_wait_forever_until_closed(client: UdpClient, sender: socket.socket, port: int) -> None:
+def test_wait_forever_until_closed(client: PlugStateListenerUdp, sender: socket.socket, port: int) -> None:
     """Test that frames are handed over until close(), which frees the port."""
 
-    frames: list[SmartPlugFrame] = []
+    frames: list[PlugState] = []
     received = threading.Event()
 
-    def _on_frame(frame: SmartPlugFrame) -> None:
+    def _on_frame(frame: PlugState) -> None:
         frames.append(frame)
         received.set()
 
@@ -106,7 +108,7 @@ def test_wait_forever_until_closed(client: UdpClient, sender: socket.socket, por
         sock.bind(("0.0.0.0", port))
 
 
-def test_wait_forever_stops_when_closed_before_it_starts(client: UdpClient) -> None:
+def test_wait_forever_stops_when_closed_before_it_starts(client: PlugStateListenerUdp) -> None:
     """Test that closing between open() and the start of the thread is not lost."""
 
     client.open()
@@ -114,7 +116,7 @@ def test_wait_forever_stops_when_closed_before_it_starts(client: UdpClient) -> N
     client.wait_forever(MagicMock())
 
 
-def test_wait_forever_survives_a_reception_error(client: UdpClient) -> None:
+def test_wait_forever_survives_a_reception_error(client: PlugStateListenerUdp) -> None:
     """Test that a socket error is logged and does not end the loop."""
 
     fake_socket = MagicMock()
@@ -127,14 +129,14 @@ def test_wait_forever_survives_a_reception_error(client: UdpClient) -> None:
     assert fake_socket.recvfrom.call_count == 3
 
 
-def test_wait_forever_requires_open(client: UdpClient) -> None:
+def test_wait_forever_requires_open(client: PlugStateListenerUdp) -> None:
     """Test that the socket must be opened first."""
 
     with pytest.raises(RuntimeError):
         client.wait_forever(MagicMock())
 
 
-def test_open_fails_when_the_port_is_used(client: UdpClient, port: int) -> None:
+def test_open_fails_when_the_port_is_used(client: PlugStateListenerUdp, port: int) -> None:
     """Test that a port taken by another program is reported."""
 
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
@@ -143,7 +145,7 @@ def test_open_fails_when_the_port_is_used(client: UdpClient, port: int) -> None:
             client.open()
 
 
-def test_discover_lists_each_plug_once(client: UdpClient, sender: socket.socket) -> None:
+def test_discover_lists_each_plug_once(client: PlugStateListenerUdp, sender: socket.socket) -> None:
     """Test that discover returns one frame per plug, whatever address each one carries."""
 
     stop = _send_repeatedly(
@@ -161,7 +163,7 @@ def test_discover_lists_each_plug_once(client: UdpClient, sender: socket.socket)
     assert sorted(frame.mac_address for frame in plugs) == ["68:C6:3A:00:00:01", "68:C6:3A:00:00:02"]
 
 
-def test_discover_returns_nothing_when_silent(client: UdpClient) -> None:
+def test_discover_returns_nothing_when_silent(client: PlugStateListenerUdp) -> None:
     """Test that discover ends on its timeout when no plug broadcasts."""
 
     assert client.discover(timeout=0.2) == []

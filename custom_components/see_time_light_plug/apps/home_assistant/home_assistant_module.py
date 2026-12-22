@@ -3,9 +3,7 @@ import logging
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, Platform
 from homeassistant.core import Event, HomeAssistant
 
-from custom_components.see_time_light_plug.apps.home_assistant.coordinators.data_coordinator import (
-    SeeTimeLightPlugDataCoordinator,
-)
+from custom_components.see_time_light_plug.apps.home_assistant.coordinators.plug_state import PlugStateCoordinator
 from custom_components.see_time_light_plug.apps.home_assistant.entities.config_entry_data import (
     SeeTimeLightPlugConfigEntry,
     SeeTimeLightPlugConfigEntryData,
@@ -18,12 +16,16 @@ from custom_components.see_time_light_plug.const import (
     DOMAIN,
     LogLevelEnum,
 )
-from custom_components.see_time_light_plug.lib.infrastructure.providers.tcp_control_client import TcpControlClient
-from custom_components.see_time_light_plug.lib.infrastructure.providers.udp_client import UdpClient
+from custom_components.see_time_light_plug.lib.domain.shared.providers.plug_controller import PlugController
+from custom_components.see_time_light_plug.lib.infrastructure.providers.plug_controller_tcp import PlugControllerTcp
+from custom_components.see_time_light_plug.lib.infrastructure.providers.plug_state_listener_udp import (
+    PlugStateListenerUdp,
+)
+from custom_components.see_time_light_plug.lib.see_time_light_plug_module import SeeTimeLightPlugModule
 
 
-class SeeTimeLightPlugHomeAssistantModule:
-    """Build the clients and the coordinator, and handle setup and unload."""
+class SeeTimeLightPlugHomeAssistantModule(SeeTimeLightPlugModule):
+    """Home Assistant composition root: builds the adapters, the library module and the coordinator."""
 
     PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR, Platform.SWITCH]
 
@@ -37,7 +39,6 @@ class SeeTimeLightPlugHomeAssistantModule:
     async def async_setup_entry(self, *, hass: HomeAssistant, entry: SeeTimeLightPlugConfigEntry) -> bool:
         """Initialize the module. used in async_setup_entry"""
 
-        # Initialize the module
         logger = logging.getLogger("seeTimeLightPlug-home_assistant")
 
         log_level: LogLevelEnum = entry.options.get(CONF_LOG_LEVEL, DEFAULT_LOG_LEVEL)
@@ -50,19 +51,22 @@ class SeeTimeLightPlugHomeAssistantModule:
         }
         logger.setLevel(log_level_mapping.get(log_level, logging.INFO))
 
-        self.logger = logger
+        host = entry.data["host"]
+        port = entry.data["port"]
+
+        # Build the adapters, then the library module (ports + handlers)
+        super().__init__(
+            logger=logger,
+            plug_state_listener=PlugStateListenerUdp(logger=logger, host=host, port=port),
+            plug_controller=self.__build_controller(logger=logger, host=host, entry=entry),
+        )
+        self.setup_handlers()
 
         # Initialize the Home Assistant specific setup
         self.hass = hass
         self.entry = entry
 
         self.hass.data.setdefault(DOMAIN, {})
-
-        host = self.entry.data["host"]
-        port = self.entry.data["port"]
-
-        self.client = UdpClient(logger=logger, host=host, port=port)
-        self.control_client = self.__build_control_client(host=host)
 
         # ✅ store config entry data with reference to the module and coordinators
         self.entry.runtime_data = SeeTimeLightPlugConfigEntryData(
@@ -84,24 +88,26 @@ class SeeTimeLightPlugHomeAssistantModule:
     async def async_unload_entry(self) -> bool:
         """Unload the module."""
 
-        # The coordinator registers its own shutdown on the config entry: it stops the client after this
+        # The coordinator registers its own shutdown on the config entry: it stops the listener after this
         return await self.hass.config_entries.async_unload_platforms(self.entry, self.PLATFORMS)
 
-    def __build_control_client(self, *, host: str) -> TcpControlClient | None:
-        """Build the control client when the entry has credentials, otherwise stay read-only."""
+    def __build_controller(
+        self, *, logger: logging.Logger, host: str, entry: SeeTimeLightPlugConfigEntry
+    ) -> PlugController | None:
+        """Build the control adapter when the entry has credentials, otherwise stay read-only."""
 
-        password = self.entry.data.get(CONF_PASSWORD)
-        user_id = self.entry.data.get(CONF_USER_ID)
+        password = entry.data.get(CONF_PASSWORD)
+        user_id = entry.data.get(CONF_USER_ID)
         if not password or user_id is None:
             return None
-        return TcpControlClient(logger=self.logger, host=host, password=password, user_id=user_id)
+        return PlugControllerTcp(logger=logger, host=host, password=password, user_id=user_id)
 
     async def __load_coordinators(self) -> None:
         """Set up all coordinators."""
 
-        self.data_coordinator = SeeTimeLightPlugDataCoordinator(entry=self.entry)
-        await self.data_coordinator.async_config_entry_first_refresh()
-        await self.data_coordinator.async_start_listening()
+        self.plug_state_coordinator = PlugStateCoordinator(entry=self.entry)
+        await self.plug_state_coordinator.async_config_entry_first_refresh()
+        await self.plug_state_coordinator.async_start_listening()
 
     async def __handle_home_assistant_stop(self, _event: Event) -> None:
-        await self.data_coordinator.async_shutdown()
+        await self.plug_state_coordinator.async_shutdown()

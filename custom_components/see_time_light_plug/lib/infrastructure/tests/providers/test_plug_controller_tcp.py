@@ -7,11 +7,13 @@ from collections.abc import Generator
 
 import pytest
 
-from custom_components.see_time_light_plug.lib.infrastructure.providers.tcp_control_client import (
-    PlugAuthenticationError,
-    PlugConnectionError,
-    PlugControlError,
-    TcpControlClient,
+from custom_components.see_time_light_plug.lib.domain.shared.exceptions import (
+    SeeTimeAuthenticationException,
+    SeeTimeConnectionException,
+    SeeTimeControlException,
+)
+from custom_components.see_time_light_plug.lib.infrastructure.providers.plug_controller_tcp import (
+    PlugControllerTcp,
 )
 
 pytestmark = [pytest.mark.integration, pytest.mark.enable_socket]
@@ -82,7 +84,7 @@ class FakePlug:
             if not chunk:
                 return
             buffer += chunk
-            for frame in TcpControlClient._extract_frames(buffer):
+            for frame in PlugControllerTcp._extract_frames(buffer):
                 self._respond(conn, frame)
 
     def _respond(self, conn: socket.socket, frame: bytes) -> None:
@@ -113,8 +115,8 @@ def plug(socket_enabled: None) -> Generator[FakePlug]:
         server.close()
 
 
-def _client(plug: FakePlug, *, timeout: float = 1.0) -> TcpControlClient:
-    return TcpControlClient(
+def _client(plug: FakePlug, *, timeout: float = 1.0) -> PlugControllerTcp:
+    return PlugControllerTcp(
         logger=logging.getLogger("test"),
         host="127.0.0.1",
         password="test-password",
@@ -146,7 +148,7 @@ def test_wrong_credentials_raise_authentication_error() -> None:
 
     plug = FakePlug(login_status=0x10)
     try:
-        with pytest.raises(PlugAuthenticationError):
+        with pytest.raises(SeeTimeAuthenticationException):
             _client(plug).set_state(device_id=DEVICE_ID, on=True)
         assert plug.control_frames == []  # never got as far as the command
     finally:
@@ -158,9 +160,9 @@ def test_refused_command_raises_control_error() -> None:
 
     plug = FakePlug(control_status=0x07)
     try:
-        with pytest.raises(PlugControlError) as caught:
+        with pytest.raises(SeeTimeControlException) as caught:
             _client(plug).set_state(device_id=DEVICE_ID, on=False)
-        assert not isinstance(caught.value, PlugAuthenticationError)
+        assert not isinstance(caught.value, SeeTimeAuthenticationException)
     finally:
         plug.close()
 
@@ -181,7 +183,7 @@ def test_times_out_when_the_plug_stays_silent() -> None:
 
     plug = FakePlug(silent=True)
     try:
-        with pytest.raises(PlugConnectionError):
+        with pytest.raises(SeeTimeConnectionException):
             _client(plug, timeout=0.3).set_state(device_id=DEVICE_ID, on=True)
     finally:
         plug.close()
@@ -191,5 +193,5 @@ def test_unreachable_host_raises_connection_error(plug: FakePlug) -> None:
     """Test that a refused connection is a connection error, after the retry."""
 
     plug.close()  # nothing listens on the port anymore
-    with pytest.raises(PlugConnectionError):
+    with pytest.raises(SeeTimeConnectionException):
         _client(plug, timeout=0.3).set_state(device_id=DEVICE_ID, on=True)

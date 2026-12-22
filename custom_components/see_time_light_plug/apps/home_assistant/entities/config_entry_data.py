@@ -4,7 +4,7 @@ from homeassistant import config_entries
 
 # Prevent circular import for type checking
 if TYPE_CHECKING:
-    from custom_components.see_time_light_plug.apps.home_assistant.see_time_light_plug_module import (
+    from custom_components.see_time_light_plug.apps.home_assistant.home_assistant_module import (
         SeeTimeLightPlugHomeAssistantModule,
     )
 

@@ -1,50 +1,48 @@
-"""Tests for the parsing of the plug frames."""
+"""Tests for the parsing of the broadcast frames into a PlugState."""
 
 from binascii import crc_hqx
-from datetime import UTC, datetime
-from ipaddress import IPv4Address
 
 import pytest
 
-from custom_components.see_time_light_plug.lib.domain.models import SmartPlugFrame
+from custom_components.see_time_light_plug.lib.domain.shared.exceptions import SeeTimeValidationException
 from custom_components.see_time_light_plug.lib.domain.tests.frame_factory import (
     FRAME_OFF,
     FRAME_ON,
     FRAME_WITH_LOAD,
     build_frame,
 )
+from custom_components.see_time_light_plug.lib.infrastructure.dtos.see_time.plug_frame_payload import PlugFramePayload
 
 
 @pytest.mark.unit
 def test_parse_captured_frame() -> None:
     """Test every known field on a frame captured from a real plug."""
 
-    frame = SmartPlugFrame.from_raw_data(FRAME_ON)
+    state = PlugFramePayload.to_plug_state(FRAME_ON)
 
-    assert frame.is_on is True
-    assert frame.device_name == "Prise connecté"
-    assert frame.hostname == "STPlug_83ED"
-    assert frame.ip_address == IPv4Address("192.168.1.70")
-    assert frame.mac_address == "68:C6:3A:98:83:ED"
-    assert frame.timestamp == datetime(2026, 10, 5, 22, 12, 46, tzinfo=UTC)
-    assert frame.data_length == 159
-    assert frame.power == 0
+    assert state.is_on is True
+    assert state.device_name == "Prise connecté"
+    assert state.hostname == "STPlug_83ED"
+    assert state.ip_address == "192.168.1.70"
+    assert state.mac_address == "68:C6:3A:98:83:ED"
+    assert state.device_id == 0x5A242000
+    assert state.power == 0
 
 
 @pytest.mark.unit
 def test_parse_plug_switched_off() -> None:
     """Test the state of a plug switched off."""
 
-    assert SmartPlugFrame.from_raw_data(FRAME_OFF).is_on is False
+    assert PlugFramePayload.to_plug_state(FRAME_OFF).is_on is False
 
 
 @pytest.mark.unit
 def test_parse_power() -> None:
     """Test the power, on a frame captured with a device connected."""
 
-    frame = SmartPlugFrame.from_raw_data(FRAME_WITH_LOAD)
-    assert frame.is_on is True
-    assert frame.power == 908.814
+    state = PlugFramePayload.to_plug_state(FRAME_WITH_LOAD)
+    assert state.is_on is True
+    assert state.power == 908.814
 
 
 @pytest.mark.unit
@@ -55,9 +53,9 @@ def test_parse_hostname_without_known_prefix() -> None:
     data[96:111] = b"Other".ljust(15, b"\x00")
     data[-4:-2] = crc_hqx(bytes(data[:-4]), 0x1021).to_bytes(2, "little")
 
-    frame = SmartPlugFrame.from_raw_data(bytes(data))
-    assert frame.hostname == "Other"
-    assert frame.is_on is True
+    state = PlugFramePayload.to_plug_state(bytes(data))
+    assert state.hostname == "Other"
+    assert state.is_on is True
 
 
 @pytest.mark.unit
@@ -73,8 +71,8 @@ def test_parse_hostname_without_known_prefix() -> None:
 def test_parse_rejects_invalid_frames(data: bytes) -> None:
     """Test that a packet which is not a valid frame is rejected."""
 
-    with pytest.raises(ValueError):
-        SmartPlugFrame.from_raw_data(data)
+    with pytest.raises(SeeTimeValidationException):
+        PlugFramePayload.to_plug_state(data)
 
 
 @pytest.mark.unit
@@ -82,5 +80,5 @@ def test_parse_rejects_wrong_length() -> None:
     """Test that the length written in the frame must match its size."""
 
     body = FRAME_ON[:-4] + b"\x00"
-    with pytest.raises(ValueError, match="Longueur"):
-        SmartPlugFrame.from_raw_data(body + crc_hqx(body, 0x1021).to_bytes(2, "little") + b"\x00\x00")
+    with pytest.raises(SeeTimeValidationException, match="length"):
+        PlugFramePayload.to_plug_state(body + crc_hqx(body, 0x1021).to_bytes(2, "little") + b"\x00\x00")
