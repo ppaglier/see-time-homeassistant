@@ -45,6 +45,51 @@ custom_components/see_time/
 `plug_management`. Code shared across contexts lives in `domain/shared/`. Tests sit next to the code they cover, in a
 `tests/` folder; Home Assistant end-to-end tests are in `custom_components/see_time/tests/`.
 
+## Where this architecture comes from
+
+The code combines several known patterns. Each one is applied only as far as it helps an integration of this size.
+
+| Pattern | What we take from it | What we leave out |
+|---|---|---|
+| [Domain-Driven Design](https://www.domainlanguage.com/ddd/) (Eric Evans) | Code split by business area, plug vocabulary in the names, rules in the domain, such as `EnergyMeter` | Aggregates, repositories, domain events |
+| [Hexagonal architecture](https://alistair.cockburn.us/hexagonal-architecture/), or ports and adapters (Alistair Cockburn) | The domain declares interfaces (ports), the outside implements them (adapters) | Interfaces on the calling side: Home Assistant calls the handlers directly |
+| [Clean Architecture](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html) (Robert C. Martin) | Dependencies point inwards, one class per use case | Separate input and output models at every boundary |
+| [CQRS](https://martinfowler.com/bliki/CQRS.html) (Greg Young) | Reads and writes follow separate paths, and each write has a `Command` and a handler | Query handlers, separate read and write models, message bus, event sourcing |
+
+**Domain-Driven Design** gives the three layers (`domain`, `application`, `infrastructure`) and the business area,
+`plug_management`. The vocabulary of the plug is described in [protocol.md](protocol.md).
+
+**Hexagonal architecture** explains who implements what:
+
+| Role | In this repository |
+|---|---|
+| Ports | `PlugStateListener`, `PlugController`, in `lib/domain/shared/providers/` |
+| Adapters called by the library or the coordinator | `PlugStateListenerUdp`, `PlugControllerTcp`, in `lib/infrastructure/providers/` |
+| Adapter used by the tests | `PlugStateListenerStub`. `PlugController` has no stub: the tests patch `PlugControllerTcp` |
+| Adapter that calls the library | `apps/home_assistant/` and the platform files |
+
+**The dependency rule** comes from Clean Architecture:
+
+- `domain/` imports neither `application/` nor `infrastructure/`;
+- `application/` imports `domain/`, never `infrastructure/`;
+- nothing in `lib/` imports Home Assistant. Only this last rule is checked by the linter (`TID251`): the first two
+  rely on code review.
+
+**CQRS** is used in a light form. Writes go through a handler that receives a `Command`: `SetPlugStateHandler`, and
+`VerifyCredentialsHandler`, which logs in to the plug without changing its state. Reads have no handler and no `Query`
+today: the plug pushes its state, so the coordinator and the config flow call the `PlugStateListener` port directly.
+
+Three other choices complete the picture:
+
+- **Dependency injection by hand.** Constructors receive the ports they need, without a framework.
+  `SeeTimeLightPlugHomeAssistantModule` creates the adapters and `SeeTimeLightPlugModule` creates the handlers. The
+  config flow runs before any entry exists, so it creates its own.
+- **Builders and stubs for the tests**, so a test only states the values it cares about.
+- **Coordinators and entities** follow the
+  [Home Assistant conventions](https://developers.home-assistant.io/docs/integration_fetching_data/), not the patterns
+  above. They stay thin. They do read domain models directly: another set of models would add code without protecting
+  anything.
+
 ## The library (`lib/`)
 
 ### Domain — `lib/domain/`
