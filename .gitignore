@@ -29,3 +29,6 @@
 
 # Temporary files
 /**/tmp
+
+# Local Docker Compose settings
+/.env

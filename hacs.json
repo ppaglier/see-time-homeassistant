@@ -1,0 +1,8 @@
+{
+  "name": "See-Time",
+  "country": "FR",
+  "homeassistant": "2026.12.3",
+  "hacs": "2.0.0",
+  "zip_release": true,
+  "filename": "see-time-homeassistant.zip"
+}

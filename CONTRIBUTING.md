@@ -1,0 +1,317 @@
+# Contributing
+
+We would love for you to contribute and help make it even better than it is today! As a contributor, here are the guidelines we would like you to follow.
+
+## Table of Contents
+
+- [Getting Started](#getting-started)
+- [Contributing via Fork](#contributing-via-fork)
+- [Development Workflow](#development-workflow)
+- [Code Quality](#code-quality)
+- [Testing](#testing)
+- [Commits and Pull Requests](#commits-and-pull-requests)
+- [Release Process](#release-process)
+
+## Getting Started
+
+Before your first change, read the [Developer Guide](DEV_GUIDE.md) and the [architecture](docs/architecture.md).
+
+### Prerequisites
+
+- Python 3.14+
+- [uv](https://docs.astral.sh/uv/) (dependency management; `uv python install 3.14` installs Python if needed)
+- A Home Assistant instance for testing (optional but recommended)
+
+### Local Setup
+
+1. Clone the repository:
+
+```bash
+git clone https://github.com/ppaglier/see-time-homeassistant.git
+cd see-time-homeassistant
+```
+
+2. Install dependencies:
+
+```bash
+uv sync
+```
+
+3. Verify the setup:
+
+```bash
+uv run task lint
+uv run task typecheck
+uv run task test:all
+```
+
+## Contributing via Fork
+
+If you don't have direct access to the repository, you can contribute by forking and submitting a pull request:
+
+### 1. Fork the Repository
+
+Click the "Fork" button on GitHub to create your own copy of the repository.
+
+### 2. Clone Your Fork
+
+```bash
+git clone https://github.com/YOUR_USERNAME/see-time-homeassistant.git
+cd see-time-homeassistant
+```
+
+### 3. Add Upstream Remote
+
+To keep your fork in sync with the original repository:
+
+```bash
+git remote add upstream https://github.com/ppaglier/see-time-homeassistant.git
+```
+
+### 4. Create a Feature Branch
+
+Branch from `dev`, never from `main`:
+
+```bash
+git checkout -b feature/my-feature upstream/dev
+```
+
+### 5. Keep Your Fork Updated
+
+Before starting work, sync with upstream:
+
+```bash
+git fetch upstream
+git checkout dev
+git merge upstream/dev
+```
+
+### 6. Make Your Changes
+
+Follow the [Development Workflow](#development-workflow) section below.
+
+### 7. Push and Create a Pull Request
+
+```bash
+git push origin feature/my-feature
+```
+
+Then go to your fork on GitHub and click "Create Pull Request". Target the `dev` branch.
+
+## Development Workflow
+
+### Run Tests
+
+```bash
+# Unit tests only
+uv run task test:unit
+
+# Integration tests only
+uv run task test:integration
+
+# E2E tests only
+uv run task test:e2e
+
+# All tests (with coverage)
+uv run task test:cov
+
+# Check for tests without markers
+uv run task test:miss
+```
+
+### Code Quality
+
+Before committing, ensure your code passes all checks:
+
+```bash
+# Linting
+uv run task lint
+
+# Fix linting issues automatically
+uv run task lint:fix
+
+# Format check
+uv run task format
+
+# Fix formatting automatically
+uv run task format:fix
+
+# Type checking
+uv run task typecheck
+```
+
+### Recommended Workflow
+
+1. Create a feature branch: `git checkout -b feature/my-feature`
+2. Make your changes
+3. Format and fix issues:
+   ```bash
+   uv run task format:fix
+   uv run task lint:fix
+   ```
+4. Run tests:
+   ```bash
+   uv run task test:all
+   ```
+5. Type check:
+   ```bash
+   uv run task typecheck
+   ```
+6. Commit your changes with a clear message
+7. Push and create a Pull Request
+
+## Code Quality
+
+### Type Safety
+
+- **All code must have type hints.** Mypy is configured in strict mode.
+- Use Python 3.14+ syntax where applicable.
+
+### Line Length
+
+- Keep lines under 120 characters.
+
+### Docstrings
+
+- Add docstrings to public functions, classes, and modules.
+- Follow standard Python docstring conventions.
+
+### Imports
+
+- Keep imports organized: stdlib → third-party → local
+- Use absolute imports (no relative imports from custom_components)
+
+## Testing
+
+### Test Markers
+
+All tests **must** be marked with one of these pytest markers:
+- `@pytest.mark.unit` - Unit tests for lib layer (frame parsing)
+- `@pytest.mark.integration` - Integration tests for infrastructure providers
+- `@pytest.mark.e2e` - End-to-end tests for Home Assistant integration
+
+Example:
+
+```python
+@pytest.mark.unit
+def test_parse_captured_frame() -> None:
+    """Test every known field on a captured frame."""
+    # ...
+
+@pytest.mark.integration
+def test_receive_packet_times_out() -> None:
+    """Test that UdpClient gives up when no frame is received."""
+    # ...
+
+@pytest.mark.e2e
+async def test_state_follows_the_frames() -> None:
+    """Test that the entity follows the state of the plug."""
+    # ...
+```
+
+### Coverage Requirements
+
+- **Minimum 95%** test coverage required.
+- Use `uv run task test:cov` to verify.
+
+### Writing Tests
+
+1. **Unit tests**: Focus on the parsing of frames. Use frames captured from a real plug.
+2. **Integration tests**: Test `UdpClient` with real sockets on the loopback interface.
+3. **E2E tests**: Test full Home Assistant flows with `UdpClientStub`.
+
+See [custom_components/see_time/tests/conftest.py](custom_components/see_time/tests/conftest.py) for the fixtures.
+
+## Commits and Pull Requests
+
+### Commit Messages
+
+- Use clear, descriptive messages: `"feat: add a power sensor"`
+- Reference issues when applicable: `"fix: release the UDP port on unload (#42)"`
+
+### Pull Request Guidelines
+
+1. **Keep PRs focused and reviewable.** Break large changes into smaller PRs.
+2. **Add a description** explaining what changed and why.
+3. **Reference related issues** if applicable.
+4. **Ensure all CI checks pass** (tests, lint, type check).
+
+## Release Process
+
+### Versioning
+
+We follow **Semantic Versioning** (MAJOR.MINOR.PATCH):
+- `MAJOR`: Breaking changes to Home Assistant compatibility or API
+- `MINOR`: New features (backwards compatible)
+- `PATCH`: Bug fixes
+
+### Branches
+
+These rules are mandatory:
+
+| Branch | Used for | Receives |
+|---|---|---|
+| `main` | Releases only (`0.X.Y`) | PRs from `dev` only |
+| `dev` | Pre-releases only (`0.X.Y-rc.N`) | PRs from feature, fix and release branches |
+
+Never push directly to `main` or `dev`. Every PR bumps the version in `manifest.json` and `pyproject.toml`; run `uv lock`
+afterwards to update `uv.lock`.
+
+### Release Workflow
+
+#### Pre-release Flow
+
+1. **Create a pre-release branch** (e.g., `release/0.X.Y-rc.N`):
+   - Update version in `pyproject.toml` (top of file) and `manifest.json`
+
+2. **Create and merge PR**:
+   - Open a PR into `dev`
+   - Get reviewed and merge it
+
+3. **Create the GitHub Release**:
+   - Go to [Releases](https://github.com/ppaglier/see-time-homeassistant/releases)
+   - Click "Create a new release"
+   - Tag: `0.X.Y-rc.N` (matching the version you updated)
+   - Title: `0.X.Y-rc.N`
+   - Description: Use the [Release Template](.github/release_template.md)
+   - **Target**: Select `dev` branch
+   - **Check**: "Set as a pre-release"
+   - Publish the release
+
+4. **GitHub Actions** will automatically build and publish the pre-release
+
+#### Stable Release Flow
+
+1. **Create a release branch** (e.g., `release/0.X.Y`):
+   - Update version in `pyproject.toml` (top of file) and `manifest.json`
+
+2. **Create and merge PR**:
+   - Open a PR into `dev`
+   - Get reviewed and merge it
+
+3. **Merge to main**:
+   - Create a PR from `dev` → `main`
+   - Review and merge it
+
+4. **Create the GitHub Release**:
+   - Go to [Releases](https://github.com/ppaglier/see-time-homeassistant/releases)
+   - Click "Create a new release"
+   - Tag: `0.X.Y` (matching the version you updated)
+   - Title: `0.X.Y`
+   - Description: Use the [Release Template](.github/release_template.md)
+   - **Target**: Select `main` branch
+   - Publish the release
+
+5. **GitHub Actions** will automatically build and publish the release
+
+### Release Notes
+
+All release notes are managed in [GitHub Releases](https://github.com/ppaglier/see-time-homeassistant/releases).
+
+Use the [Release Template](.github/release_template.md) when creating a new release.
+
+## Questions?
+
+If you have questions or need help, open an issue or a discussion on GitHub.
+
+Thank you for contributing! 🎉
