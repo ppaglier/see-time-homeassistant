@@ -77,11 +77,6 @@
     }
   },
   "entity": {
-    "binary_sensor": {
-      "is_on": {
-        "name": "State"
-      }
-    },
     "sensor": {
       "device_power": {
         "name": "Device power"

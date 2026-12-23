@@ -9,13 +9,16 @@ from custom_components.see_time.apps.home_assistant.entities.config_entry_data i
 
 
 class PlugStateBinarySensor(SeeTimePlugEntity, BinarySensorEntity):
-    """Whether the plug is switched on."""
+    """Whether the plug is switched on. Added only when there is no switch: the entry has no credentials."""
 
-    _attr_translation_key = "is_on"
+    KEY = "is_on"
+
+    # Main entity of the device: it takes the name of the plug
+    _attr_name = None
     _attr_device_class = BinarySensorDeviceClass.POWER
 
     def __init__(self, entry: SeeTimeLightPlugConfigEntry) -> None:
-        super().__init__(entry, key="is_on")
+        super().__init__(entry, key=self.KEY)
 
     @property
     def is_on(self) -> bool | None:  # pyright: ignore[reportIncompatibleVariableOverride]

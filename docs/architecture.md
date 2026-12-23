@@ -132,7 +132,9 @@ after the plug, identified by its MAC address). The concrete entities live in `e
 - `PlugStateBinarySensor`, `PlugPowerSensor` and `PlugDevicePowerSensor` read from the coordinator;
 - `PlugEnergySensor` and `PlugDeviceEnergySensor` extend `SeeTimeEnergyEntity`, which feeds an `EnergyMeter` at each
   frame, pauses it when the plug is silent, and restores the total after a restart;
-- `PlugSwitch` is the main entity of the device (it has no name of its own). It reads its state from the coordinator and **writes through `SetPlugStateHandler`** — it never calls an
+- `PlugStateBinarySensor` (no credentials) and `PlugSwitch` (credentials) are the main entity of the device: no name of
+  their own, and never both, as they show the same state. Each platform removes the one that no longer applies;
+- `PlugSwitch` reads its state from the coordinator and **writes through `SetPlugStateHandler`** — it never calls an
   adapter directly — then trusts the next broadcast.
 
 ### Config and options flow

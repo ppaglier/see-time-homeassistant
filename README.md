@@ -152,7 +152,8 @@ without breaking the entities.
   1. Go to **Settings** > **Devices & Services** > **See-Time** and click **Configure**.
   2. Enter the **User ID** and the **Password** (and, if you like, change the **Log level**).
   3. Submit. Home Assistant logs in to the plug to **verify** the credentials before saving them — this does not change
-     the state of the plug. If they are right, the **switch** entity appears.
+     the state of the plug. If they are right, the **switch** replaces the **state** sensor: update your
+     dashboards and automations if they use it.
 
   To go back to read-only, open **Configure** again and clear both fields. To change another setting, leave the
   **Password** empty: the saved one is kept.
@@ -169,16 +170,19 @@ The plug does not report what it draws itself, so the integration uses two value
 
 ## Entities
 
-The integration creates one device per plug, named after the plug, with these entities:
+The integration creates one device per plug, named after the plug, with the entities below. The
+main one, named after the plug, is either the **switch** or the **state**, depending on whether the control credentials
+are set: only one of them exists at a time.
 
 <details>
-  <summary>State (binary sensor)</summary>
+  <summary>State (binary sensor, main entity without credentials)</summary>
 
-  - **Entity ID**: `binary_sensor.<plug_name>_state` (e.g. `binary_sensor.prise_connecte_state`)
+  - **Entity ID**: `binary_sensor.<plug_name>` (e.g. `binary_sensor.prise_connecte`)
   - **Type**: Binary sensor
   - **Device class**: Power (shown as `On` / `Off`)
   - **Description**: whether the plug is currently switched on.
-  - **Availability**: `unavailable` until the first frame, and after 30 seconds of silence.
+  - **Availability**: created **only** when no control credentials are set, as the switch shows the same state;
+    `unavailable` until the first frame, and after 30 seconds of silence.
   - **Updates**: pushed, within seconds of the plug changing.
 </details>
 
@@ -232,7 +236,7 @@ The integration creates one device per plug, named after the plug, with these en
 </details>
 
 <details>
-  <summary>Switch (main entity)</summary>
+  <summary>Switch (main entity with credentials)</summary>
 
   - **Entity ID**: `switch.<plug_name>` (e.g. `switch.prise_connecte`)
   - **Type**: Switch
@@ -303,8 +307,8 @@ This integration is **fully local**. It only talks to your plug, on your LAN:
 See-Time branded Wi-Fi smart plugs running OGEMRAY firmware (the same "type 2" protocol as some Switcher plugs):
 
 - **See-Time smart plug** — broadcasts its state on UDP port 20003 and accepts control commands on TCP port 10000.
-  - Provides: the **State** binary sensor and the **Power** sensor out of the box, and the **Plug** switch once the
-    control credentials are set.
+  - Provides: the state, and the power and energy sensors out of the box. Once the control credentials are set, a switch
+    replaces the state sensor.
 
 The protocol is reverse-engineered from one plug; other OGEMRAY plugs with the same frame format should work. See
 [docs/protocol.md](docs/protocol.md) for what is known.

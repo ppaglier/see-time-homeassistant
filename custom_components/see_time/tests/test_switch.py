@@ -10,7 +10,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.see_time.const import DOMAIN
+from custom_components.see_time.const import CONF_PASSWORD, CONF_USER_ID, DOMAIN
 from custom_components.see_time.lib.domain.shared.exceptions import SeeTimeControlException
 from custom_components.see_time.lib.domain.tests.frame_factory import PLUG_MAC
 from custom_components.see_time.tests.conftest import PushFrame
@@ -47,6 +47,37 @@ async def test_no_switch_without_credentials(hass: HomeAssistant, config_entry: 
     await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
     assert er.async_get(hass).async_get_entity_id("switch", DOMAIN, f"{PLUG_MAC}_plug") is None
+
+
+async def test_only_one_entity_shows_the_state(
+    hass: HomeAssistant, config_entry_with_control: MockConfigEntry, push_frame: PushFrame
+) -> None:
+    """Test that the switch and the binary sensor replace each other when the credentials change."""
+
+    def _main_entities() -> list[tuple[str, str]]:
+        entities = er.async_entries_for_config_entry(er.async_get(hass), config_entry_with_control.entry_id)
+        return [(entity.domain, entity.unique_id) for entity in entities if entity.domain != "sensor"]
+
+    switch, binary_sensor = ("switch", f"{PLUG_MAC}_plug"), ("binary_sensor", f"{PLUG_MAC}_is_on")
+    with_credentials = dict(config_entry_with_control.data)
+    without_credentials = {k: v for k, v in with_credentials.items() if k not in (CONF_PASSWORD, CONF_USER_ID)}
+
+    await _setup(hass, config_entry_with_control)
+    assert _main_entities() == [switch]
+
+    hass.config_entries.async_update_entry(config_entry_with_control, data=without_credentials)
+    await hass.async_block_till_done()
+    assert _main_entities() == [binary_sensor]
+    await push_frame(is_on=True)
+    entity_id = er.async_get(hass).async_get_entity_id(binary_sensor[0], DOMAIN, binary_sensor[1])
+    assert entity_id is not None
+    state = hass.states.get(entity_id)
+    assert state is not None
+    assert (state.state, state.name) == (STATE_ON, config_entry_with_control.title)
+
+    hass.config_entries.async_update_entry(config_entry_with_control, data=with_credentials)
+    await hass.async_block_till_done()
+    assert _main_entities() == [switch]
 
 
 async def test_switch_is_the_main_entity(hass: HomeAssistant, config_entry_with_control: MockConfigEntry) -> None:

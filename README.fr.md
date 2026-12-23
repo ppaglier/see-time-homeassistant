@@ -161,7 +161,8 @@ changer plus tard sans casser les entités.
   2. Saisissez l'**Identifiant utilisateur** et le **Mot de passe** (et, si vous le souhaitez, changez le **Niveau de
      journalisation**).
   3. Validez. Home Assistant se connecte à la prise pour **vérifier** les identifiants avant de les enregistrer — cela
-     ne change pas l'état de la prise. S'ils sont corrects, l'entité **interrupteur** apparaît.
+     ne change pas l'état de la prise. S'ils sont corrects, l'**interrupteur** remplace le capteur **État** :
+     adaptez vos tableaux de bord et automatisations s'ils l'utilisent.
 
   Pour revenir en lecture seule, rouvrez **Configurer** et videz les deux champs. Pour changer un autre réglage, laissez
   le **Mot de passe** vide : celui enregistré est conservé.
@@ -179,16 +180,19 @@ change pas.
 
 ## Entités
 
-L'intégration crée un appareil par prise, nommé d'après la prise, avec ces entités :
+L'intégration crée un appareil par prise, nommé d'après la prise, avec les entités ci-dessous.
+La principale, qui porte le nom de la prise, est soit l'**interrupteur**, soit l'**état**, selon que les identifiants de
+contrôle sont renseignés ou non : une seule des deux existe à la fois.
 
 <details>
-  <summary>État (capteur binaire)</summary>
+  <summary>État (capteur binaire, entité principale sans identifiants)</summary>
 
-  - **Entity ID** : `binary_sensor.<nom_prise>_state` (ex. `binary_sensor.prise_connecte_state`)
+  - **Entity ID** : `binary_sensor.<nom_prise>` (ex. `binary_sensor.prise_connecte`)
   - **Type** : capteur binaire
   - **Classe d'appareil** : Power (affiché `Activé` / `Désactivé`)
   - **Description** : si la prise est actuellement allumée.
-  - **Disponibilité** : `indisponible` jusqu'à la première trame, et après 30 secondes de silence.
+  - **Disponibilité** : créé **uniquement** sans identifiants de contrôle, car l'interrupteur montre le même état ;
+    `indisponible` jusqu'à la première trame, et après 30 secondes de silence.
   - **Mises à jour** : poussées, en quelques secondes après un changement de la prise.
 </details>
 
@@ -244,7 +248,7 @@ L'intégration crée un appareil par prise, nommé d'après la prise, avec ces e
 </details>
 
 <details>
-  <summary>Interrupteur (entité principale)</summary>
+  <summary>Interrupteur (entité principale avec identifiants)</summary>
 
   - **Entity ID** : `switch.<nom_prise>` (ex. `switch.prise_connecte`)
   - **Type** : interrupteur
@@ -319,8 +323,8 @@ certaines prises Switcher) :
 
 - **Prise See-Time** — diffuse son état sur le port UDP 20003 et accepte les commandes de contrôle sur le port TCP
   10000.
-  - Fournit : le capteur binaire **État** et le capteur **Puissance** dès l'installation, et l'interrupteur **Prise**
-    une fois les identifiants de contrôle renseignés.
+  - Fournit : l'état et les capteurs de puissance et d'énergie dès l'installation. Une fois les identifiants de contrôle
+    renseignés, un interrupteur remplace le capteur d'état.
 
 Le protocole est rétro-conçu à partir d'une prise ; les autres prises OGEMRAY au même format de trame devraient
 fonctionner. Voir [docs/protocol.md](docs/protocol.md) pour ce qui est connu.
