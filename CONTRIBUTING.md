@@ -259,56 +259,76 @@ afterwards to update `uv.lock`.
 
 ### Release Workflow
 
-#### Pre-release Flow
+This section is the only reference for releases. Follow it step by step, even when a previous release looks like a
+good model.
 
-1. **Create a pre-release branch** (e.g., `release/0.X.Y-rc.N`):
-   - Update version in `pyproject.toml` (top of file) and `manifest.json`
+| | Release candidate | Stable release |
+|---|---|---|
+| Version and tag | `0.X.Y-rc.N` | `0.X.Y` |
+| Released from | `dev` | `main` |
+| GitHub flag | Pre-release | Latest |
 
-2. **Create and merge PR**:
-   - Open a PR into `dev`
-   - Get reviewed and merge it
+The tag is the exact version, **without** a `v` prefix.
 
-3. **Create the GitHub Release**:
-   - Go to [Releases](https://github.com/ppaglier/see-time-homeassistant/releases)
-   - Click "Create a new release"
-   - Tag: `0.X.Y-rc.N` (matching the version you updated)
-   - Title: `0.X.Y-rc.N`
-   - Description: Use the [Release Template](.github/release_template.md)
-   - **Target**: Select `dev` branch
-   - **Check**: "Set as a pre-release"
-   - Publish the release
+#### 1. Bump the version
 
-4. **GitHub Actions** will automatically build and publish the pre-release
+Every PR into `dev` or `main` must change the version: the `check-version-bump` check fails otherwise. Bump it in the
+PR that brings the change, or in a `release/0.X.Y` branch when the release has no other change. Three files hold it:
 
-#### Stable Release Flow
+- `custom_components/see_time/manifest.json`
+- `pyproject.toml`
+- `uv.lock`, updated by running `uv lock`
 
-1. **Create a release branch** (e.g., `release/0.X.Y`):
-   - Update version in `pyproject.toml` (top of file) and `manifest.json`
+#### 2. Merge
 
-2. **Create and merge PR**:
-   - Open a PR into `dev`
-   - Get reviewed and merge it
+1. Open the PR into `dev`, never directly into `main`.
+2. Wait for the five required checks: `test`, `lint`, `check-version-bump`, `validate-hacs` and `validate-hassfest`.
+   On a PR from a first-time contributor, a maintainer must approve the workflows after **each** push.
+   A documentation-only PR without a new version stays blocked: `check-version-bump` fails, and `test` and `lint` do
+   not run. Bump the version, which also starts `test` and `lint`, or ask a maintainer to bypass the checks.
+3. Squash-merge into `dev`. The squash commit follows the [commit message](#commit-messages) rules and credits the
+   authors with `Co-authored-by`.
+4. **Stable release only**: open a PR from `dev` to `main`, and merge it with a merge commit once the checks pass.
 
-3. **Merge to main**:
-   - Create a PR from `dev` → `main`
-   - Review and merge it
+`main` and `dev` are never deleted: the `never delete main and dev` ruleset forbids it to everyone, maintainers included.
+Every other branch is deleted by GitHub once its PR is merged. Keep both settings, and check that `dev` still exists
+after a stable release.
 
-4. **Create the GitHub Release**:
-   - Go to [Releases](https://github.com/ppaglier/see-time-homeassistant/releases)
-   - Click "Create a new release"
-   - Tag: `0.X.Y` (matching the version you updated)
-   - Title: `0.X.Y`
-   - Description: Use the [Release Template](.github/release_template.md)
-   - **Target**: Select `main` branch
-   - Publish the release
+`dev` and `main` require signed commits. GitHub blocks a PR that contains an unsigned one, even for a squash merge: the
+author signs it, or a maintainer decides to bypass the rule.
 
-5. **GitHub Actions** will automatically build and publish the release
+#### 3. Write the notes
 
-### Release Notes
+Copy the [release template](.github/release_template.md) and fill it in from the changes since the previous release:
 
-All release notes are managed in [GitHub Releases](https://github.com/ppaglier/see-time-homeassistant/releases).
+```bash
+git fetch origin --tags
+git log --oneline <previous tag>..origin/dev    # origin/main for a stable release
+```
 
-Use the [Release Template](.github/release_template.md) when creating a new release.
+#### 4. Publish
+
+Publish from the exact merge commit, whose checks passed:
+
+```bash
+# Release candidate
+gh release create 0.X.Y-rc.N --prerelease --latest=false --target <merge commit on dev> \
+  --title "0.X.Y-rc.N: Short summary" --notes-file <notes file>
+
+# Stable release
+gh release create 0.X.Y --latest --target <merge commit on main> \
+  --title "0.X.Y: Short summary" --notes-file <notes file>
+```
+
+The [Releases](https://github.com/ppaglier/see-time-homeassistant/releases) page works too, with the same tag, target,
+title and "Set as a pre-release" choice.
+
+#### 5. Check
+
+- [ ] The `Zip Release` workflow succeeded and `see-time-homeassistant.zip` is attached to the release.
+- [ ] The `manifest.json` inside the archive has the released version.
+- [ ] The tag points to the merge commit.
+- [ ] A release candidate is marked "Pre-release", and the latest stable release is still "Latest".
 
 ## Questions?
 

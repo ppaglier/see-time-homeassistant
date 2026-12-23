@@ -8,7 +8,8 @@ UDP. The integration only listens: it never polls or sends anything.
 ## Documentation map
 
 - `DEV_GUIDE.md`: setup, commands, where code goes, PR checklist
-- `docs/architecture.md`: layers, threading, design choices
+- `CONTRIBUTING.md`: code style, tests, commits, **release workflow**
+- `docs/architecture.md`: patterns behind the code, layers, threading, design choices
 - `docs/protocol.md`: frame format, and how sure each field is
 - `docs/credentials.md`: how a user recovers the control password and user ID
 
@@ -66,6 +67,13 @@ docker compose up             # Start Home Assistant
 5. **Branching (mandatory)** - `main` is for releases only, `dev` for pre-releases (`-rc.N`) only. Never commit or push
    directly to either: branch from `dev` and open a PR into `dev`. `main` only receives PRs from `dev`.
 6. **Version bump** - Every PR bumps the version in `manifest.json` and `pyproject.toml`. Run `uv lock` afterwards.
+
+## Releases
+
+- Follow the [release workflow](../CONTRIBUTING.md#release-workflow) step by step, and write the notes from the
+  [release template](release_template.md). Read both before acting: do not infer the process from previous releases.
+- Merge, publish or bypass a branch rule only when a maintainer asks for it.
+- If the documentation does not match what GitHub requires, say so and fix the documentation.
 
 ## Testing Strategy
 
