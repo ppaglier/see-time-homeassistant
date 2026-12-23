@@ -6,7 +6,14 @@ from custom_components.see_time.apps.home_assistant.entities.base_entities.see_t
 from custom_components.see_time.apps.home_assistant.entities.config_entry_data import (
     SeeTimeLightPlugConfigEntry,
 )
-from custom_components.see_time.const import DOMAIN
+from custom_components.see_time.const import (
+    CONF_DEVICE_POWER_OFF,
+    CONF_DEVICE_POWER_ON,
+    DEFAULT_DEVICE_POWER_OFF,
+    DEFAULT_DEVICE_POWER_ON,
+    DOMAIN,
+)
+from custom_components.see_time.lib.domain.plug_management.plugs.plug_state import PlugState
 
 
 class SeeTimePlugEntity(SeeTimeBaseEntity):
@@ -20,4 +27,12 @@ class SeeTimePlugEntity(SeeTimeBaseEntity):
             identifiers={(DOMAIN, str(entry.unique_id))},
             name=entry.title,
             manufacturer="See-Time",
+        )
+
+    def _get_device_power(self, state: PlugState) -> float:
+        """Return the power drawn by the plug itself, in watts, from the values set in the options."""
+        options = self._entry.options
+        return state.get_device_power(
+            when_off=options.get(CONF_DEVICE_POWER_OFF, DEFAULT_DEVICE_POWER_OFF),
+            when_on=options.get(CONF_DEVICE_POWER_ON, DEFAULT_DEVICE_POWER_ON),
         )

@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Mapping
 from functools import partial
 from ipaddress import IPv4Address
 from typing import Any
@@ -8,16 +9,22 @@ from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import format_mac
+from homeassistant.helpers.selector import NumberSelector, NumberSelectorConfig, NumberSelectorMode
 
 from custom_components.see_time.const import (
+    CONF_DEVICE_POWER_OFF,
+    CONF_DEVICE_POWER_ON,
     CONF_LOG_LEVEL,
     CONF_PASSWORD,
     CONF_USER_ID,
     CONFIG_FLOW_TIMEOUT,
+    DEFAULT_DEVICE_POWER_OFF,
+    DEFAULT_DEVICE_POWER_ON,
     DEFAULT_LOG_LEVEL,
     DEFAULT_PORT,
     DISCOVERY_TIMEOUT,
     DOMAIN,
+    MAX_DEVICE_POWER,
     LogLevelEnum,
 )
 from custom_components.see_time.lib.application.plug_management.commands.verify_credentials_command import (  # noqa: E501
@@ -44,6 +51,22 @@ MANUAL = "manual"
 
 class FlowError(HomeAssistantError):
     """Carries a key of the error section in strings.json, to show in the current form."""
+
+
+# Both optional: without them, the plug is read-only
+CREDENTIALS_FIELDS = {probatio.Optional(CONF_USER_ID): str, probatio.Optional(CONF_PASSWORD): str}
+
+
+def format_user_id(data: Mapping[str, Any]) -> str | None:
+    """Return the stored user ID as shown in the forms, or None when there is none."""
+
+    return f"{data[CONF_USER_ID]:08x}" if CONF_USER_ID in data else None
+
+
+def without_password(user_input: dict[str, Any] | None) -> dict[str, Any]:
+    """Return what to show again in a form after an error."""
+
+    return {key: value for key, value in (user_input or {}).items() if key != CONF_PASSWORD}
 
 
 def parse_credentials(password_raw: str | None, user_id_raw: str | None) -> tuple[str, int] | None:
@@ -82,6 +105,7 @@ class SeeTimeLightPlugConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     def __init__(self) -> None:
         self._discovered: dict[str, PlugState] = {}
+        self._selected: PlugState | None = None
 
     async def __receive_frame(self, *, host: str) -> PlugState:
         """Validate a host by waiting for one of its frames."""
@@ -100,14 +124,69 @@ class SeeTimeLightPlugConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             logger.error("Unable to listen on UDP port %d: %s", DEFAULT_PORT, err)
             raise FlowError("port_unavailable") from err
 
-    async def __create_entry(self, frame: PlugState) -> config_entries.ConfigFlowResult:
-        """Create a read-only entry for a plug. Control credentials are added later, in the options."""
+    async def __select_plug(self, frame: PlugState) -> config_entries.ConfigFlowResult:
+        """Check that the plug is new, then ask for its control credentials."""
 
-        data = {"host": str(frame.ip_address), "port": DEFAULT_PORT, "device_id": frame.device_id}
         # The MAC address identifies the plug: its IP address may change
         await self.async_set_unique_id(format_mac(frame.mac_address))
-        self._abort_if_unique_id_configured(updates=data)
-        return self.async_create_entry(title=frame.device_name or frame.hostname, data=data)
+        self._abort_if_unique_id_configured(updates=self.__plug_data(frame))
+        self._selected = frame
+        return await self.async_step_credentials()
+
+    @staticmethod
+    def __plug_data(frame: PlugState) -> dict[str, Any]:
+        return {"host": str(frame.ip_address), "port": DEFAULT_PORT, "device_id": frame.device_id}
+
+    async def __credentials_data(
+        self, user_input: dict[str, Any], frame: PlugState, stored: Mapping[str, Any]
+    ) -> dict[str, Any]:
+        """Return the credentials to store, verified with the plug unless they are unchanged. Empty when cleared."""
+
+        password_raw, user_id_raw = user_input.get(CONF_PASSWORD), user_input.get(CONF_USER_ID)
+        if not password_raw and user_id_raw and user_id_raw == format_user_id(stored):
+            # The form never shows the stored password: left empty with the same user ID, it is unchanged
+            password_raw = stored.get(CONF_PASSWORD)
+        credentials = parse_credentials(password_raw, user_id_raw)
+        if credentials is None:
+            return {}
+        password, user_id = credentials
+        if credentials != (stored.get(CONF_PASSWORD), stored.get(CONF_USER_ID)):
+            await verify_credentials(
+                self.hass,
+                host=str(frame.ip_address),
+                password=password,
+                user_id=user_id,
+                device_id=frame.device_id,
+            )
+        return {CONF_PASSWORD: password, CONF_USER_ID: user_id}
+
+    async def async_step_credentials(self, user_input: dict[str, Any] | None = None) -> config_entries.ConfigFlowResult:
+        """Ask for the optional control credentials, then add the plug. Without them, it is read-only."""
+
+        assert self._selected is not None
+        frame = self._selected
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            try:
+                credentials = await self.__credentials_data(user_input, frame, stored={})
+            except FlowError as err:
+                errors["base"] = str(err)
+            except Exception:
+                logger.exception("Unexpected error while verifying the credentials")
+                errors["base"] = "unknown"
+            else:
+                return self.async_create_entry(
+                    title=frame.device_name or frame.hostname, data={**self.__plug_data(frame), **credentials}
+                )
+
+        return self.async_show_form(
+            step_id="credentials",
+            data_schema=self.add_suggested_values_to_schema(
+                probatio.Schema(CREDENTIALS_FIELDS), without_password(user_input)
+            ),
+            description_placeholders={"name": frame.device_name or frame.hostname},
+            errors=errors,
+        )
 
     def __discovery_schema(self) -> probatio.Schema:
         """Dropdown of the plugs found on the network, plus a checkbox to type an address instead."""
@@ -146,7 +225,7 @@ class SeeTimeLightPlugConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             return self.async_show_form(
                 step_id="user", data_schema=self.__discovery_schema(), errors={"base": "select_plug"}
             )
-        return await self.__create_entry(self._discovered[choice])
+        return await self.__select_plug(self._discovered[choice])
 
     async def async_step_manual(self, user_input: dict[str, Any] | None = None) -> config_entries.ConfigFlowResult:
         """Add a plug by typing its IP address, when discovery did not find it."""
@@ -161,7 +240,7 @@ class SeeTimeLightPlugConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 logger.exception("Unexpected error while validating the plug")
                 errors["base"] = "unknown"
             else:
-                return await self.__create_entry(frame)
+                return await self.__select_plug(frame)
 
         schema = probatio.Schema({probatio.Required("host"): str})
         return self.async_show_form(
@@ -169,7 +248,7 @@ class SeeTimeLightPlugConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> config_entries.ConfigFlowResult:
-        """Update the IP address of an existing entry, for example after it changed."""
+        """Update the IP address or the control credentials of an existing entry."""
 
         errors: dict[str, str] = {}
         entry = self._get_reconfigure_entry()
@@ -185,13 +264,22 @@ class SeeTimeLightPlugConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             else:
                 await self.async_set_unique_id(format_mac(frame.mac_address))
                 self._abort_if_unique_id_mismatch(reason="wrong_device")
-                self.hass.config_entries.async_update_entry(
-                    entry, data={**entry.data, "host": str(frame.ip_address), "device_id": frame.device_id}
-                )
-                return self.async_abort(reason="reconfigure_successful")
+                try:
+                    credentials = await self.__credentials_data(user_input, frame, stored=entry.data)
+                except FlowError as err:
+                    errors["base"] = str(err)
+                except Exception:
+                    logger.exception("Unexpected error while verifying the credentials")
+                    errors["base"] = "unknown"
+                else:
+                    self.hass.config_entries.async_update_entry(entry, data={**self.__plug_data(frame), **credentials})
+                    return self.async_abort(reason="reconfigure_successful")
 
-        suggested = user_input or {"host": entry.data["host"]}
-        schema = probatio.Schema({probatio.Required("host"): str})
+        suggested = without_password(user_input) or {
+            "host": entry.data["host"],
+            CONF_USER_ID: format_user_id(entry.data),
+        }
+        schema = probatio.Schema({probatio.Required("host"): str, **CREDENTIALS_FIELDS})
         return self.async_show_form(
             step_id="reconfigure", data_schema=self.add_suggested_values_to_schema(schema, suggested), errors=errors
         )
@@ -203,63 +291,37 @@ class SeeTimeLightPlugConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 
 class SeeTimeLightPlugOptionsFlowHandler(config_entries.OptionsFlow):
-    """Options: the log level, and the optional control credentials that enable the on/off switch."""
+    """Options: the log level, and the power of the plug itself."""
 
     def __init__(self, config_entry: config_entries.ConfigEntry) -> None:
         self._config_entry = config_entry
 
-    async def __device_id(self) -> int:
-        """The plug's device id, stored since it was added, or read from a fresh frame for older entries."""
-
-        device_id = self._config_entry.data.get("device_id")
-        if device_id is not None:
-            return int(device_id)
-        client = PlugStateListenerUdp(logger=logger, host=self._config_entry.data["host"], port=DEFAULT_PORT)
-        frame = await self.hass.async_add_executor_job(client.receive_packet, CONFIG_FLOW_TIMEOUT)
-        return frame.device_id
-
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> config_entries.ConfigFlowResult:
         """Handle options flow."""
 
-        errors: dict[str, str] = {}
-        entry = self._config_entry
-
         if user_input is not None:
-            data = {key: value for key, value in entry.data.items() if key not in (CONF_PASSWORD, CONF_USER_ID)}
-            try:
-                credentials = parse_credentials(user_input.get(CONF_PASSWORD), user_input.get(CONF_USER_ID))
-                if credentials is not None:
-                    password, user_id = credentials
-                    await verify_credentials(
-                        self.hass,
-                        host=entry.data["host"],
-                        password=password,
-                        user_id=user_id,
-                        device_id=await self.__device_id(),
-                    )
-                    data[CONF_PASSWORD] = password
-                    data[CONF_USER_ID] = user_id
-            except FlowError as err:
-                errors["base"] = str(err)
-            except Exception:
-                logger.exception("Unexpected error while saving the options")
-                errors["base"] = "unknown"
+            return self.async_create_entry(data=user_input)
 
-            if not errors:
-                self.hass.config_entries.async_update_entry(entry, data=data)
-                return self.async_create_entry(data={CONF_LOG_LEVEL: user_input[CONF_LOG_LEVEL]})
-
+        options = self._config_entry.options
+        power_selector = NumberSelector(
+            NumberSelectorConfig(
+                min=0, max=MAX_DEVICE_POWER, step=0.01, unit_of_measurement="W", mode=NumberSelectorMode.BOX
+            )
+        )
         schema = probatio.Schema(
             {
                 probatio.Optional(
                     CONF_LOG_LEVEL,
-                    default=entry.options.get(CONF_LOG_LEVEL, DEFAULT_LOG_LEVEL),
+                    default=options.get(CONF_LOG_LEVEL, DEFAULT_LOG_LEVEL),
                 ): probatio.In([option.value for option in LogLevelEnum]),
-                probatio.Optional(CONF_USER_ID): str,
-                probatio.Optional(CONF_PASSWORD): str,
+                probatio.Optional(
+                    CONF_DEVICE_POWER_OFF,
+                    default=options.get(CONF_DEVICE_POWER_OFF, DEFAULT_DEVICE_POWER_OFF),
+                ): power_selector,
+                probatio.Optional(
+                    CONF_DEVICE_POWER_ON,
+                    default=options.get(CONF_DEVICE_POWER_ON, DEFAULT_DEVICE_POWER_ON),
+                ): power_selector,
             }
         )
-        suggested = {CONF_USER_ID: f"{entry.data[CONF_USER_ID]:08x}"} if CONF_USER_ID in entry.data else {}
-        return self.async_show_form(
-            step_id="init", data_schema=self.add_suggested_values_to_schema(schema, suggested), errors=errors
-        )
+        return self.async_show_form(step_id="init", data_schema=schema)

@@ -23,14 +23,30 @@
           "host": "The IPv4 address of the plug on your network, for example 192.168.1.50."
         }
       },
-      "reconfigure": {
-        "title": "Reconfigure the See-Time plug",
-        "description": "Update the plug's IP address if it changed. To change the control credentials, use Configure instead.",
+      "credentials": {
+        "title": "Control credentials",
+        "description": "To switch {name} on and off, enter its control credentials. Leave both fields empty to only read its state: you can add them later with Reconfigure.",
         "data": {
-          "host": "IP address"
+          "user_id": "User ID (optional)",
+          "password": "Password (optional)"
         },
         "data_description": {
-          "host": "The IPv4 address of the plug on your network, for example 192.168.1.50."
+          "user_id": "The hexadecimal user ID the plug is paired with, for example 1a2b3c4d. Needed, with the password, to switch the plug.",
+          "password": "The device password. Needed, with the user ID, to switch the plug on and off."
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure the See-Time plug",
+        "description": "Update the plug's IP address or its control credentials. Clear the user ID and the password to only read its state.",
+        "data": {
+          "host": "IP address",
+          "user_id": "User ID (optional)",
+          "password": "Password (optional)"
+        },
+        "data_description": {
+          "host": "The IPv4 address of the plug on your network, for example 192.168.1.50.",
+          "user_id": "The hexadecimal user ID the plug is paired with, for example 1a2b3c4d. Needed, with the password, to switch the plug.",
+          "password": "The device password. Needed, with the user ID, to switch the plug on and off. If it is already saved, leave it empty to keep it."
         }
       }
     },
@@ -39,6 +55,10 @@
       "invalid_host": "Invalid IPv4 address",
       "port_unavailable": "This UDP port is already used by another program",
       "select_plug": "Select a plug, or tick the box to enter an IP address.",
+      "incomplete_credentials": "Enter both the user ID and the password, or leave both empty.",
+      "invalid_user_id": "The user ID must be hexadecimal, for example 1a2b3c4d.",
+      "invalid_auth": "The plug rejected the user ID or the password.",
+      "control_unreachable": "Could not reach the plug on its control port (TCP 10000).",
       "unknown": "Unexpected error occurred"
     },
     "abort": {
@@ -51,36 +71,27 @@
     "step": {
       "init": {
         "title": "Options",
-        "description": "Add the control credentials to switch the plug on and off. Leave them empty to only read its state.",
+        "description": "Set the log level, and what the plug itself draws.",
         "data": {
           "log_level": "Log level",
-          "user_id": "User ID (optional)",
-          "password": "Password (optional)"
+          "device_power_off": "Standby power of the plug",
+          "device_power_on": "Power of the plug when on"
         },
         "data_description": {
           "log_level": "The level of detail of the integration logs.",
-          "user_id": "The hexadecimal user ID the plug is paired with, for example 1a2b3c4d. Needed, with the password, to switch the plug.",
-          "password": "The device password. Needed, with the user ID, to switch the plug on and off. Leave both empty to only read the state of the plug."
+          "device_power_off": "What the plug itself draws when it is off. Used by the Device power and Device energy sensors.",
+          "device_power_on": "What the plug itself draws when it is on, without the connected device."
         }
       }
-    },
-    "error": {
-      "incomplete_credentials": "Enter both the user ID and the password, or leave both empty.",
-      "invalid_user_id": "The user ID must be hexadecimal, for example 1a2b3c4d.",
-      "invalid_auth": "The plug rejected the user ID or the password.",
-      "control_unreachable": "Could not reach the plug on its control port (TCP 10000).",
-      "unknown": "Unexpected error occurred"
     }
   },
   "entity": {
-    "binary_sensor": {
-      "is_on": {
-        "name": "State"
-      }
-    },
-    "switch": {
-      "plug": {
-        "name": "Plug"
+    "sensor": {
+      "device_power": {
+        "name": "Device power"
+      },
+      "device_energy": {
+        "name": "Device energy"
       }
     }
   }

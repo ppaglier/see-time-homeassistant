@@ -8,7 +8,7 @@ En revanche, pour la **commander**, la prise exige deux valeurs qu'elle ne diffu
 - **Identifiant utilisateur** (`user_id`), un nombre hexadécimal, par exemple `1a2b3c4d` ;
 - **Mot de passe de l'appareil** (`password`).
 
-Ces deux valeurs se renseignent dans **Configurer** (voir le [README](../README.fr.md#allumer-et-éteindre-la-prise-optionnel)).
+Ces deux valeurs se renseignent à l'ajout de la prise, ou dans **Reconfigurer** (voir le [README](../README.fr.md#allumer-et-éteindre-la-prise-optionnel)).
 Cette page explique comment les obtenir. Le format des trames correspondant est décrit dans
 [protocol.md](protocol.md#control).
 
@@ -49,7 +49,7 @@ Procédure :
 5. Reconstituez sa valeur hexadécimale (par exemple des octets `4d 3c 2b 1a` donnent `1a2b3c4d`).
 
 Une fois que la prise est ajoutée dans Home Assistant, vous pouvez aussi vérifier l'identifiant sans tout décoder :
-saisissez un candidat dans **Configurer** avec le mot de passe ; l'intégration tente une connexion et vous dit s'il est
+saisissez un candidat dans **Reconfigurer** avec le mot de passe ; l'intégration tente une connexion et vous dit s'il est
 accepté.
 
 ## Confidentialité

@@ -11,3 +11,7 @@ class PlugState(CustomModel):
     mac_address: str
     is_on: bool
     power: float
+
+    def get_device_power(self, *, when_off: float, when_on: float) -> float:
+        """Return the power drawn by the plug itself, in watts. The plug does not report it: it is not in `power`."""
+        return when_on if self.is_on else when_off

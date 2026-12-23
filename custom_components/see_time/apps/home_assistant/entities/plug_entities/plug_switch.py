@@ -19,11 +19,14 @@ from custom_components.see_time.lib.domain.shared.exceptions import SeeTimeExcep
 class PlugSwitch(SeeTimePlugEntity, SwitchEntity):
     """Switch the plug on or off. Added only when the entry has control credentials."""
 
-    _attr_translation_key = "plug"
+    KEY = "plug"
+
+    # Main entity of the device: it takes the name of the plug
+    _attr_name = None
     _attr_device_class = SwitchDeviceClass.OUTLET
 
     def __init__(self, entry: SeeTimeLightPlugConfigEntry) -> None:
-        super().__init__(entry, key="plug")
+        super().__init__(entry, key=self.KEY)
         self._module = entry.runtime_data.see_time_home_assistant_module
         # Shown until the next broadcast confirms the command, so the button reacts at once.
         self._optimistic_is_on: bool | None = None

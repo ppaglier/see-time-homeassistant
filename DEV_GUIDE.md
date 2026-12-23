@@ -287,6 +287,9 @@ The plug's broadcast reaches the container in one of two ways:
   It forwards the plug's frames to the published port (`18003` → container `20003`). Host UDP 20003 must be free. See
   `tools/udp_relay.py` and `compose.yaml`.
 
+  If the relay runs but the plug stays unavailable after `docker compose restart`, Docker Desktop may have stopped
+  forwarding the UDP port. Recreate the container (the volumes are kept): `docker compose up -d --force-recreate`.
+
 ## Further Reading
 
 - [Domain-Driven Design basics](https://www.domainlanguage.com/ddd/)

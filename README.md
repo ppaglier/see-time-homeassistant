@@ -46,6 +46,8 @@ It monitors the plug out of the box, and — once you add the control credential
 
 - **State**: whether the plug is switched on or off, updated within seconds of the plug changing.
 - **Power**: the power drawn by the connected device, in watts, in near real time.
+- **Energy**: the energy used by the connected device, in kWh, ready for the Energy dashboard.
+- **Power and energy of the plug itself**: what it uses (in W and Wh), estimated from its state.
 - **Switch** *(optional)*: turn the plug on or off. Needs the control credentials (see
   [Switching the plug](#switching-the-plug-optional)); without them the integration stays read-only.
 - **Local push**: no polling. The plug pushes its state and the entities follow it; the device shows up as `local_push`
@@ -108,8 +110,9 @@ Before installing this integration, you need:
   2. Click on the **+ Add Integration** button.
   3. Search for "See-Time" and select it.
   4. The integration scans the network for a few seconds and lists the plugs it finds. **Select yours** and submit.
-  5. The plug is added as a **read-only device** (state and power). To switch it on and off, add the control
-     credentials afterwards — see [Switching the plug](#switching-the-plug-optional).
+  5. To switch the plug on and off, enter its **User ID** and **Password** — see
+     [Switching the plug](#switching-the-plug-optional). Leave both empty to add it as a **read-only device** (state,
+     power and energy): you can add them later.
 
   If your plug is **not listed** (some networks block broadcasts, or the plug was still starting up), tick
   **My plug is not listed** and enter its IPv4 address by hand. Checking the address takes up to 10 seconds.
@@ -121,15 +124,15 @@ without breaking the entities.
 ### Reconfiguration
 
 <details>
-  <summary>Click to show how to update the plug's IP address</summary>
+  <summary>Click to show how to update the IP address or the credentials</summary>
 
-  If the plug's IP address changes and you did not reserve a fixed one, update it:
+  If the plug's IP address changes, or to add, change or remove its control credentials:
 
   1. Go to **Settings** > **Devices & Services**.
   2. Find the **See-Time** integration.
   3. Click on the **⋮** menu and select **Reconfigure**.
-  4. Enter the new IP address and click **Submit**. The integration checks that the address still belongs to the same
-     plug (same MAC address) before saving, and keeps the control credentials.
+  4. Update the fields and click **Submit**. The integration checks that the address still belongs to the same plug (same
+     MAC address) before saving. The saved password is never shown: leave it empty to keep it.
 </details>
 
 ### Switching the plug (optional)
@@ -147,29 +150,39 @@ without breaking the entities.
 
   To add them:
 
-  1. Go to **Settings** > **Devices & Services** > **See-Time** and click **Configure**.
-  2. Enter the **User ID** and the **Password** (and, if you like, change the **Log level**).
+  1. Enter them when you add the plug or, for a plug already added, open the **⋮** menu > **Reconfigure**.
+  2. Fill in the **User ID** and the **Password**.
   3. Submit. Home Assistant logs in to the plug to **verify** the credentials before saving them — this does not change
-     the state of the plug. If they are right, the **switch** entity appears.
+     the state of the plug. If they are right, the **switch** replaces the **state** sensor: update your
+     dashboards and automations if they use it.
 
-  To go back to read-only, open **Configure** again and clear both fields.
+  To go back to read-only, open **Reconfigure** and clear both fields.
 </details>
 
 > The credentials are stored in Home Assistant's own encrypted config storage, never in the logs, and are only ever
 > sent to the plug on your LAN. See [Data privacy](#data-privacy).
 
+### Power of the plug itself
+
+The plug does not report what it draws itself, so the integration uses two values: 0.5 W when it is off (standby) and
+0.9 W when it is on. If you measured other values, set them (0 to 10 W) in **Settings** > **Devices & Services** >
+**See-Time** > **Configure**. They apply from then on: the energy already counted does not change.
+
 ## Entities
 
-The integration creates one device per plug, named after the plug, with these entities:
+The integration creates one device per plug, named after the plug, with the entities below. The
+main one, named after the plug, is either the **switch** or the **state**, depending on whether the control credentials
+are set: only one of them exists at a time.
 
 <details>
-  <summary>State (binary sensor)</summary>
+  <summary>State (binary sensor, main entity without credentials)</summary>
 
-  - **Entity ID**: `binary_sensor.<plug_name>_state` (e.g. `binary_sensor.prise_connecte_state`)
+  - **Entity ID**: `binary_sensor.<plug_name>` (e.g. `binary_sensor.prise_connecte`)
   - **Type**: Binary sensor
   - **Device class**: Power (shown as `On` / `Off`)
   - **Description**: whether the plug is currently switched on.
-  - **Availability**: `unavailable` until the first frame, and after 30 seconds of silence.
+  - **Availability**: created **only** when no control credentials are set, as the switch shows the same state;
+    `unavailable` until the first frame, and after 30 seconds of silence.
   - **Updates**: pushed, within seconds of the plug changing.
 </details>
 
@@ -188,11 +201,47 @@ The integration creates one device per plug, named after the plug, with these en
 </details>
 
 <details>
-  <summary>Plug (switch)</summary>
+  <summary>Energy (sensor)</summary>
 
-  - **Entity ID**: `switch.<plug_name>_plug` (e.g. `switch.prise_connecte_plug`)
+  - **Entity ID**: `sensor.<plug_name>_energy` (e.g. `sensor.prise_connecte_energy`)
+  - **Unit**: kWh
+  - **Device class**: Energy
+  - **State class**: Total
+  - **Description**: the energy used by the device plugged into the socket, added up from **Power**. The total is kept when
+    Home Assistant restarts. Nothing is counted while Home Assistant is stopped or the plug is unavailable.
+  - **Availability**: `unavailable` until the first frame, and after 30 seconds of silence.
+</details>
+
+<details>
+  <summary>Device power (sensor)</summary>
+
+  - **Entity ID**: `sensor.<plug_name>_device_power` (e.g. `sensor.prise_connecte_device_power`)
+  - **Unit**: W (Watts)
+  - **Device class**: Power
+  - **State class**: Measurement
+  - **Description**: the power drawn by the plug itself: 0.5 W when it is off, 0.9 W when it is on by default. It is not
+    measured, and not included in **Power**. See [Power of the plug itself](#power-of-the-plug-itself).
+  - **Availability**: `unavailable` until the first frame, and after 30 seconds of silence.
+</details>
+
+<details>
+  <summary>Device energy (sensor)</summary>
+
+  - **Entity ID**: `sensor.<plug_name>_device_energy` (e.g. `sensor.prise_connecte_device_energy`)
+  - **Unit**: Wh
+  - **Device class**: Energy
+  - **State class**: Total
+  - **Description**: the energy used by the plug itself, added up from **Device power** in the same way as **Energy**.
+  - **Availability**: `unavailable` until the first frame, and after 30 seconds of silence.
+</details>
+
+<details>
+  <summary>Switch (main entity with credentials)</summary>
+
+  - **Entity ID**: `switch.<plug_name>` (e.g. `switch.prise_connecte`)
   - **Type**: Switch
   - **Device class**: Outlet
+  - **Name**: the name of the plug itself, as it is the main entity of the device.
   - **Description**: turns the plug on or off. It shows the requested state at once (optimistically), then the next
     broadcast from the plug confirms or corrects it.
   - **Availability**: created **only** when the control credentials are set (see
@@ -201,14 +250,12 @@ The integration creates one device per plug, named after the plug, with these en
 
 ## Energy dashboard
 
-The **Power** sensor reports instantaneous power (W), which the Home Assistant **Energy dashboard** cannot use
-directly — the dashboard expects energy (kWh). To track the energy used by the device on the plug, turn the power into
-energy with a Riemann sum integral, then add that to the dashboard:
+The **Energy** sensor can be added directly to the Home Assistant **Energy dashboard**:
 
-1. Go to **Settings** > **Devices & Services** > **Helpers** > **+ Create Helper** > **Integral sensor**.
-2. Pick the plug's **Power** sensor as the input, choose the **Left Riemann sum**, and set the unit to **kWh**.
-3. Go to **Settings** > **Dashboards** > **Energy**, and under **Individual devices** add the integral sensor you just
-   created.
+1. Go to **Settings** > **Dashboards** > **Energy**.
+2. Under **Individual devices**, add the plug's **Energy** sensor.
+
+To also track what the plug itself uses, add **Device energy** in the same way.
 
 ## Troubleshooting
 
@@ -222,7 +269,7 @@ energy with a Riemann sum integral, then add that to the dashboard:
 
 ### No switch, or it fails to turn on/off
 
-- The **switch** entity appears only when the user ID and the password are set. Add them with **Configure** (see
+- The **switch** entity appears only when the user ID and the password are set. Add them with **Reconfigure** (see
   [Switching the plug](#switching-the-plug-optional)).
 - *"The plug rejected the user ID or the password"*: the credentials are wrong — re-check them against a fresh capture
   ([docs/credentials.md](docs/credentials.md)).
@@ -260,8 +307,8 @@ This integration is **fully local**. It only talks to your plug, on your LAN:
 See-Time branded Wi-Fi smart plugs running OGEMRAY firmware (the same "type 2" protocol as some Switcher plugs):
 
 - **See-Time smart plug** — broadcasts its state on UDP port 20003 and accepts control commands on TCP port 10000.
-  - Provides: the **State** binary sensor and the **Power** sensor out of the box, and the **Plug** switch once the
-    control credentials are set.
+  - Provides: the state, and the power and energy sensors out of the box. Once the control credentials are set, a switch
+    replaces the state sensor.
 
 The protocol is reverse-engineered from one plug; other OGEMRAY plugs with the same frame format should work. See
 [docs/protocol.md](docs/protocol.md) for what is known.

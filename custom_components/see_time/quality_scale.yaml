@@ -38,7 +38,7 @@ rules:
   parallel-updates: done
   reauthentication-flow:
     status: exempt
-    comment: Control credentials are optional and set in the options; there is no session to re-authenticate.
+    comment: Control credentials are optional and set in the config and reconfigure flows; there is no session to re-authenticate.
   test-coverage: done
 
   # Gold

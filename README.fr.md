@@ -48,6 +48,8 @@ et l'éteindre.
 
 - **État** : si la prise est allumée ou éteinte, mis à jour en quelques secondes après un changement.
 - **Puissance** : la puissance consommée par l'appareil branché, en watts, en quasi temps réel.
+- **Énergie** : l'énergie consommée par l'appareil branché, en kWh, prête pour le tableau de bord Énergie.
+- **Puissance et énergie de la prise** : ce qu'elle utilise elle-même (en W et en Wh), estimé d'après son état.
 - **Interrupteur** *(optionnel)* : allume ou éteint la prise. Nécessite les identifiants de contrôle (voir
   [Allumer et éteindre la prise](#allumer-et-éteindre-la-prise-optionnel)) ; sans eux, l'intégration reste en lecture
   seule.
@@ -114,9 +116,9 @@ Avant d'installer l'intégration, il vous faut :
   3. Recherchez « See-Time » et sélectionnez-la.
   4. L'intégration scanne le réseau pendant quelques secondes et liste les prises trouvées. **Sélectionnez la vôtre** et
      validez.
-  5. La prise est ajoutée comme **appareil en lecture seule** (état et puissance). Pour l'allumer et l'éteindre, ajoutez
-     ensuite les identifiants de contrôle — voir
-     [Allumer et éteindre la prise](#allumer-et-éteindre-la-prise-optionnel).
+  5. Pour allumer et éteindre la prise, saisissez son **Identifiant utilisateur** et son **Mot de passe** — voir
+     [Allumer et éteindre la prise](#allumer-et-éteindre-la-prise-optionnel). Laissez les deux vides pour l'ajouter en
+     **lecture seule** (état, puissance et énergie) : vous pourrez les ajouter plus tard.
 
   Si votre prise **n'apparaît pas** (certains réseaux bloquent les diffusions, ou la prise démarrait encore), cochez
   **Ma prise n'est pas dans la liste** et saisissez son adresse IPv4 à la main. La vérification de l'adresse prend
@@ -129,15 +131,15 @@ changer plus tard sans casser les entités.
 ### Reconfiguration
 
 <details>
-  <summary>Cliquez pour voir comment mettre à jour l'adresse IP de la prise</summary>
+  <summary>Cliquez pour voir comment mettre à jour l'adresse IP ou les identifiants</summary>
 
-  Si l'adresse IP de la prise change et que vous n'en avez pas réservé une fixe, mettez-la à jour :
+  Si l'adresse IP de la prise change, ou pour ajouter, modifier ou retirer ses identifiants de contrôle :
 
   1. Allez dans **Paramètres** > **Appareils et services**.
   2. Trouvez l'intégration **See-Time**.
   3. Cliquez sur le menu **⋮** et choisissez **Reconfigurer**.
-  4. Saisissez la nouvelle adresse IP et validez. L'intégration vérifie que l'adresse appartient toujours à la même
-     prise (même adresse MAC) avant d'enregistrer, et conserve les identifiants de contrôle.
+  4. Modifiez les champs et validez. L'intégration vérifie que l'adresse appartient toujours à la même prise (même
+     adresse MAC) avant d'enregistrer. Le mot de passe enregistré n'est jamais affiché : laissez-le vide pour le garder.
 </details>
 
 ### Allumer et éteindre la prise (optionnel)
@@ -155,30 +157,40 @@ changer plus tard sans casser les entités.
 
   Pour les ajouter :
 
-  1. Allez dans **Paramètres** > **Appareils et services** > **See-Time** et cliquez sur **Configurer**.
-  2. Saisissez l'**Identifiant utilisateur** et le **Mot de passe** (et, si vous le souhaitez, changez le **Niveau de
-     journalisation**).
+  1. Saisissez-les en ajoutant la prise ou, si elle est déjà ajoutée, ouvrez le menu **⋮** > **Reconfigurer**.
+  2. Remplissez l'**Identifiant utilisateur** et le **Mot de passe**.
   3. Validez. Home Assistant se connecte à la prise pour **vérifier** les identifiants avant de les enregistrer — cela
-     ne change pas l'état de la prise. S'ils sont corrects, l'entité **interrupteur** apparaît.
+     ne change pas l'état de la prise. S'ils sont corrects, l'**interrupteur** remplace le capteur **État** :
+     adaptez vos tableaux de bord et automatisations s'ils l'utilisent.
 
-  Pour revenir en lecture seule, rouvrez **Configurer** et videz les deux champs.
+  Pour revenir en lecture seule, ouvrez **Reconfigurer** et videz les deux champs.
 </details>
 
 > Les identifiants sont stockés dans le stockage de configuration chiffré de Home Assistant, jamais dans les journaux,
 > et ne sont envoyés qu'à la prise, sur votre réseau local. Voir [Confidentialité des données](#confidentialité-des-données).
 
+### Puissance propre de la prise
+
+La prise n'indique pas ce qu'elle consomme elle-même. L'intégration utilise donc deux valeurs : 0,5 W éteinte (en
+veille) et 0,9 W allumée. Si vous en avez mesuré d'autres, indiquez-les (de 0 à 10 W) dans **Paramètres** > **Appareils
+et services** > **See-Time** > **Configurer**. Elles s'appliquent à partir de ce moment : l'énergie déjà comptée ne
+change pas.
+
 ## Entités
 
-L'intégration crée un appareil par prise, nommé d'après la prise, avec ces entités :
+L'intégration crée un appareil par prise, nommé d'après la prise, avec les entités ci-dessous.
+La principale, qui porte le nom de la prise, est soit l'**interrupteur**, soit l'**état**, selon que les identifiants de
+contrôle sont renseignés ou non : une seule des deux existe à la fois.
 
 <details>
-  <summary>État (capteur binaire)</summary>
+  <summary>État (capteur binaire, entité principale sans identifiants)</summary>
 
-  - **Entity ID** : `binary_sensor.<nom_prise>_state` (ex. `binary_sensor.prise_connecte_state`)
+  - **Entity ID** : `binary_sensor.<nom_prise>` (ex. `binary_sensor.prise_connecte`)
   - **Type** : capteur binaire
   - **Classe d'appareil** : Power (affiché `Activé` / `Désactivé`)
   - **Description** : si la prise est actuellement allumée.
-  - **Disponibilité** : `indisponible` jusqu'à la première trame, et après 30 secondes de silence.
+  - **Disponibilité** : créé **uniquement** sans identifiants de contrôle, car l'interrupteur montre le même état ;
+    `indisponible` jusqu'à la première trame, et après 30 secondes de silence.
   - **Mises à jour** : poussées, en quelques secondes après un changement de la prise.
 </details>
 
@@ -197,11 +209,49 @@ L'intégration crée un appareil par prise, nommé d'après la prise, avec ces e
 </details>
 
 <details>
-  <summary>Prise (interrupteur)</summary>
+  <summary>Énergie (capteur)</summary>
 
-  - **Entity ID** : `switch.<nom_prise>_plug` (ex. `switch.prise_connecte_plug`)
+  - **Entity ID** : `sensor.<nom_prise>_energy` (ex. `sensor.prise_connecte_energy`)
+  - **Unité** : kWh
+  - **Classe d'appareil** : Energy
+  - **Classe d'état** : Total
+  - **Description** : l'énergie consommée par l'appareil branché, cumulée à partir de **Puissance**. Le total est conservé au
+    redémarrage de Home Assistant. Rien n'est compté quand Home Assistant est arrêté ou la prise indisponible.
+  - **Disponibilité** : `indisponible` jusqu'à la première trame, et après 30 secondes de silence.
+</details>
+
+<details>
+  <summary>Puissance de la prise (capteur)</summary>
+
+  - **Entity ID** : `sensor.<nom_prise>_device_power` (ex. `sensor.prise_connecte_device_power`)
+  - **Unité** : W (watts)
+  - **Classe d'appareil** : Power
+  - **Classe d'état** : Measurement
+  - **Description** : la puissance consommée par la prise elle-même : 0,5 W éteinte, 0,9 W allumée par défaut. Elle
+    n'est pas mesurée, ni incluse dans **Puissance**. Voir
+    [Puissance propre de la prise](#puissance-propre-de-la-prise).
+  - **Disponibilité** : `indisponible` jusqu'à la première trame, et après 30 secondes de silence.
+</details>
+
+<details>
+  <summary>Énergie de la prise (capteur)</summary>
+
+  - **Entity ID** : `sensor.<nom_prise>_device_energy` (ex. `sensor.prise_connecte_device_energy`)
+  - **Unité** : Wh
+  - **Classe d'appareil** : Energy
+  - **Classe d'état** : Total
+  - **Description** : l'énergie consommée par la prise elle-même, cumulée à partir de **Puissance de la prise**, comme
+    **Énergie**.
+  - **Disponibilité** : `indisponible` jusqu'à la première trame, et après 30 secondes de silence.
+</details>
+
+<details>
+  <summary>Interrupteur (entité principale avec identifiants)</summary>
+
+  - **Entity ID** : `switch.<nom_prise>` (ex. `switch.prise_connecte`)
   - **Type** : interrupteur
   - **Classe d'appareil** : Outlet (prise)
+  - **Nom** : celui de la prise, car c'est l'entité principale de l'appareil.
   - **Description** : allume ou éteint la prise. Il affiche l'état demandé tout de suite (de façon optimiste), puis la
     diffusion suivante de la prise confirme ou corrige.
   - **Disponibilité** : créé **uniquement** quand les identifiants de contrôle sont renseignés (voir
@@ -210,16 +260,12 @@ L'intégration crée un appareil par prise, nommé d'après la prise, avec ces e
 
 ## Tableau de bord Énergie
 
-Le capteur **Puissance** indique une puissance instantanée (W), que le **tableau de bord Énergie** de Home Assistant ne
-peut pas utiliser directement — il attend de l'énergie (kWh). Pour suivre l'énergie consommée par l'appareil branché,
-transformez la puissance en énergie avec une somme de Riemann, puis ajoutez-la au tableau de bord :
+Le capteur **Énergie** s'ajoute directement au **tableau de bord Énergie** de Home Assistant :
 
-1. Allez dans **Paramètres** > **Appareils et services** > **Assistants** > **+ Créer un assistant** > **Capteur
-   d'intégrale (somme de Riemann)**.
-2. Choisissez le capteur **Puissance** de la prise en entrée, la méthode **Somme de Riemann à gauche**, et l'unité
-   **kWh**.
-3. Allez dans **Paramètres** > **Tableaux de bord** > **Énergie**, et sous **Appareils individuels** ajoutez le capteur
-   d'intégrale que vous venez de créer.
+1. Allez dans **Paramètres** > **Tableaux de bord** > **Énergie**.
+2. Sous **Appareils individuels**, ajoutez le capteur **Énergie** de la prise.
+
+Pour suivre aussi ce que consomme la prise elle-même, ajoutez **Énergie de la prise** de la même façon.
 
 ## Dépannage
 
@@ -235,7 +281,7 @@ transformez la puissance en énergie avec une somme de Riemann, puis ajoutez-la 
 ### Pas d'interrupteur, ou il n'allume/éteint pas
 
 - L'entité **interrupteur** n'apparaît que si l'identifiant utilisateur et le mot de passe sont renseignés. Ajoutez-les
-  avec **Configurer** (voir [Allumer et éteindre la prise](#allumer-et-éteindre-la-prise-optionnel)).
+  avec **Reconfigurer** (voir [Allumer et éteindre la prise](#allumer-et-éteindre-la-prise-optionnel)).
 - *« La prise a refusé l'identifiant utilisateur ou le mot de passe »* : les identifiants sont faux — revérifiez-les à
   partir d'une nouvelle capture ([docs/credentials.md](docs/credentials.md)).
 - *« Impossible de joindre la prise sur son port de contrôle (TCP 10000) »* : la prise est joignable pour les diffusions
@@ -275,8 +321,8 @@ certaines prises Switcher) :
 
 - **Prise See-Time** — diffuse son état sur le port UDP 20003 et accepte les commandes de contrôle sur le port TCP
   10000.
-  - Fournit : le capteur binaire **État** et le capteur **Puissance** dès l'installation, et l'interrupteur **Prise**
-    une fois les identifiants de contrôle renseignés.
+  - Fournit : l'état et les capteurs de puissance et d'énergie dès l'installation. Une fois les identifiants de contrôle
+    renseignés, un interrupteur remplace le capteur d'état.
 
 Le protocole est rétro-conçu à partir d'une prise ; les autres prises OGEMRAY au même format de trame devraient
 fonctionner. Voir [docs/protocol.md](docs/protocol.md) pour ce qui est connu.
