@@ -140,8 +140,8 @@ after the plug, identified by its MAC address). The concrete entities live in `e
 ### Config and options flow
 
 `config_flow.py` discovers the plugs with `PlugStateListener.discover` and lists them to pick from (manual IP entry is
-the fallback). A plug is added read-only; the optional control credentials (password + user ID) are entered in the
-**options**, verified with `VerifyCredentialsHandler`, and enable the switch.
+the fallback). The optional control credentials (user ID + password) are entered in the **credentials** step or
+in **reconfigure**, verified with `VerifyCredentialsHandler`, and enable the switch.
 
 ## Design choices
 
@@ -158,9 +158,9 @@ the fallback). A plug is added read-only; the optional control credentials (pass
 - **Discovery.** The config flow listens on the broadcast port for a few seconds (`PlugStateListener.discover`) and
   lists the plugs it finds, keyed by MAC address, so the user picks one instead of typing an IP. A manual step is the
   fallback.
-- **Control is optional.** A plug is added as a read-only device, and its `device_id` is stored so the credentials can
-  be verified later. The password and user ID are entered in the **options**: both are verified with a login, which does
-  not change the state of the plug, and the switch is added only once they are set.
+- **Control is optional.** The user ID and password are entered when adding or reconfiguring the plug. Both are verified
+  with a login, which does not change the state of the plug. Without them, the plug is read-only. Reconfiguring checks
+  the MAC address first, so the password is never sent to another plug.
 - **One connection per command.** The plug accepts one control connection at a time, so the platform sets
   `PARALLEL_UPDATES = 1` and each command opens, logs in, switches and closes. A connection dropped right after a
   previous one closed is retried once; a wrong password or a refused command is not.

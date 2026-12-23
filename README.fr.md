@@ -116,9 +116,9 @@ Avant d'installer l'intégration, il vous faut :
   3. Recherchez « See-Time » et sélectionnez-la.
   4. L'intégration scanne le réseau pendant quelques secondes et liste les prises trouvées. **Sélectionnez la vôtre** et
      validez.
-  5. La prise est ajoutée comme **appareil en lecture seule** (état et puissance). Pour l'allumer et l'éteindre, ajoutez
-     ensuite les identifiants de contrôle — voir
-     [Allumer et éteindre la prise](#allumer-et-éteindre-la-prise-optionnel).
+  5. Pour allumer et éteindre la prise, saisissez son **Identifiant utilisateur** et son **Mot de passe** — voir
+     [Allumer et éteindre la prise](#allumer-et-éteindre-la-prise-optionnel). Laissez les deux vides pour l'ajouter en
+     **lecture seule** (état, puissance et énergie) : vous pourrez les ajouter plus tard.
 
   Si votre prise **n'apparaît pas** (certains réseaux bloquent les diffusions, ou la prise démarrait encore), cochez
   **Ma prise n'est pas dans la liste** et saisissez son adresse IPv4 à la main. La vérification de l'adresse prend
@@ -131,15 +131,15 @@ changer plus tard sans casser les entités.
 ### Reconfiguration
 
 <details>
-  <summary>Cliquez pour voir comment mettre à jour l'adresse IP de la prise</summary>
+  <summary>Cliquez pour voir comment mettre à jour l'adresse IP ou les identifiants</summary>
 
-  Si l'adresse IP de la prise change et que vous n'en avez pas réservé une fixe, mettez-la à jour :
+  Si l'adresse IP de la prise change, ou pour ajouter, modifier ou retirer ses identifiants de contrôle :
 
   1. Allez dans **Paramètres** > **Appareils et services**.
   2. Trouvez l'intégration **See-Time**.
   3. Cliquez sur le menu **⋮** et choisissez **Reconfigurer**.
-  4. Saisissez la nouvelle adresse IP et validez. L'intégration vérifie que l'adresse appartient toujours à la même
-     prise (même adresse MAC) avant d'enregistrer, et conserve les identifiants de contrôle.
+  4. Modifiez les champs et validez. L'intégration vérifie que l'adresse appartient toujours à la même prise (même
+     adresse MAC) avant d'enregistrer. Le mot de passe enregistré n'est jamais affiché : laissez-le vide pour le garder.
 </details>
 
 ### Allumer et éteindre la prise (optionnel)
@@ -157,15 +157,13 @@ changer plus tard sans casser les entités.
 
   Pour les ajouter :
 
-  1. Allez dans **Paramètres** > **Appareils et services** > **See-Time** et cliquez sur **Configurer**.
-  2. Saisissez l'**Identifiant utilisateur** et le **Mot de passe** (et, si vous le souhaitez, changez le **Niveau de
-     journalisation**).
+  1. Saisissez-les en ajoutant la prise ou, si elle est déjà ajoutée, ouvrez le menu **⋮** > **Reconfigurer**.
+  2. Remplissez l'**Identifiant utilisateur** et le **Mot de passe**.
   3. Validez. Home Assistant se connecte à la prise pour **vérifier** les identifiants avant de les enregistrer — cela
      ne change pas l'état de la prise. S'ils sont corrects, l'**interrupteur** remplace le capteur **État** :
      adaptez vos tableaux de bord et automatisations s'ils l'utilisent.
 
-  Pour revenir en lecture seule, rouvrez **Configurer** et videz les deux champs. Pour changer un autre réglage, laissez
-  le **Mot de passe** vide : celui enregistré est conservé.
+  Pour revenir en lecture seule, ouvrez **Reconfigurer** et videz les deux champs.
 </details>
 
 > Les identifiants sont stockés dans le stockage de configuration chiffré de Home Assistant, jamais dans les journaux,
@@ -283,7 +281,7 @@ Pour suivre aussi ce que consomme la prise elle-même, ajoutez **Énergie de la 
 ### Pas d'interrupteur, ou il n'allume/éteint pas
 
 - L'entité **interrupteur** n'apparaît que si l'identifiant utilisateur et le mot de passe sont renseignés. Ajoutez-les
-  avec **Configurer** (voir [Allumer et éteindre la prise](#allumer-et-éteindre-la-prise-optionnel)).
+  avec **Reconfigurer** (voir [Allumer et éteindre la prise](#allumer-et-éteindre-la-prise-optionnel)).
 - *« La prise a refusé l'identifiant utilisateur ou le mot de passe »* : les identifiants sont faux — revérifiez-les à
   partir d'une nouvelle capture ([docs/credentials.md](docs/credentials.md)).
 - *« Impossible de joindre la prise sur son port de contrôle (TCP 10000) »* : la prise est joignable pour les diffusions

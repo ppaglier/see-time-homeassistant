@@ -110,8 +110,9 @@ Before installing this integration, you need:
   2. Click on the **+ Add Integration** button.
   3. Search for "See-Time" and select it.
   4. The integration scans the network for a few seconds and lists the plugs it finds. **Select yours** and submit.
-  5. The plug is added as a **read-only device** (state and power). To switch it on and off, add the control
-     credentials afterwards — see [Switching the plug](#switching-the-plug-optional).
+  5. To switch the plug on and off, enter its **User ID** and **Password** — see
+     [Switching the plug](#switching-the-plug-optional). Leave both empty to add it as a **read-only device** (state,
+     power and energy): you can add them later.
 
   If your plug is **not listed** (some networks block broadcasts, or the plug was still starting up), tick
   **My plug is not listed** and enter its IPv4 address by hand. Checking the address takes up to 10 seconds.
@@ -123,15 +124,15 @@ without breaking the entities.
 ### Reconfiguration
 
 <details>
-  <summary>Click to show how to update the plug's IP address</summary>
+  <summary>Click to show how to update the IP address or the credentials</summary>
 
-  If the plug's IP address changes and you did not reserve a fixed one, update it:
+  If the plug's IP address changes, or to add, change or remove its control credentials:
 
   1. Go to **Settings** > **Devices & Services**.
   2. Find the **See-Time** integration.
   3. Click on the **⋮** menu and select **Reconfigure**.
-  4. Enter the new IP address and click **Submit**. The integration checks that the address still belongs to the same
-     plug (same MAC address) before saving, and keeps the control credentials.
+  4. Update the fields and click **Submit**. The integration checks that the address still belongs to the same plug (same
+     MAC address) before saving. The saved password is never shown: leave it empty to keep it.
 </details>
 
 ### Switching the plug (optional)
@@ -149,14 +150,13 @@ without breaking the entities.
 
   To add them:
 
-  1. Go to **Settings** > **Devices & Services** > **See-Time** and click **Configure**.
-  2. Enter the **User ID** and the **Password** (and, if you like, change the **Log level**).
+  1. Enter them when you add the plug or, for a plug already added, open the **⋮** menu > **Reconfigure**.
+  2. Fill in the **User ID** and the **Password**.
   3. Submit. Home Assistant logs in to the plug to **verify** the credentials before saving them — this does not change
      the state of the plug. If they are right, the **switch** replaces the **state** sensor: update your
      dashboards and automations if they use it.
 
-  To go back to read-only, open **Configure** again and clear both fields. To change another setting, leave the
-  **Password** empty: the saved one is kept.
+  To go back to read-only, open **Reconfigure** and clear both fields.
 </details>
 
 > The credentials are stored in Home Assistant's own encrypted config storage, never in the logs, and are only ever
@@ -269,7 +269,7 @@ To also track what the plug itself uses, add **Device energy** in the same way.
 
 ### No switch, or it fails to turn on/off
 
-- The **switch** entity appears only when the user ID and the password are set. Add them with **Configure** (see
+- The **switch** entity appears only when the user ID and the password are set. Add them with **Reconfigure** (see
   [Switching the plug](#switching-the-plug-optional)).
 - *"The plug rejected the user ID or the password"*: the credentials are wrong — re-check them against a fresh capture
   ([docs/credentials.md](docs/credentials.md)).

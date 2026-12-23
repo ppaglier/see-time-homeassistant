@@ -2,7 +2,7 @@
 
 from collections.abc import Generator
 from typing import Any
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 from homeassistant.config_entries import SOURCE_USER
@@ -38,6 +38,11 @@ pytestmark = pytest.mark.e2e
 
 # The data stored for a read-only plug, added from the discovery list.
 READ_ONLY_DATA = {"host": PLUG_IP, "port": DEFAULT_PORT, "device_id": PLUG_DEVICE_ID}
+# The same plug with its control credentials, and what the user types to add them.
+CONTROL_DATA = {**READ_ONLY_DATA, CONF_PASSWORD: "test-password", CONF_USER_ID: 0x1A2B3C4D}
+CREDENTIALS_INPUT = {CONF_USER_ID: "0x1a2b3c4d", CONF_PASSWORD: "test-password"}
+
+CONTROLLER = "custom_components.see_time.config_flow.PlugControllerTcp"
 
 
 @pytest.fixture(autouse=True)
@@ -70,6 +75,9 @@ async def test_discovery_lists_the_plugs_and_creates_a_read_only_entry(hass: Hom
     assert result["step_id"] == "user"
 
     result = await _configure(hass, result["flow_id"], {"plug": PLUG_MAC})
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "credentials"
+    result = await _configure(hass, result["flow_id"], {})
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "Prise connecté"
@@ -86,6 +94,8 @@ async def test_discovery_requires_a_selection(hass: HomeAssistant) -> None:
     assert result["errors"] == {"base": "select_plug"}
 
     result = await _configure(hass, result["flow_id"], {"plug": PLUG_MAC})
+    assert result["step_id"] == "credentials"
+    result = await _configure(hass, result["flow_id"], {})
     assert result["type"] is FlowResultType.CREATE_ENTRY
 
 
@@ -100,6 +110,8 @@ async def test_discovery_falls_back_to_manual_when_nothing_is_found(
     assert result["step_id"] == "manual"
 
     result = await _configure(hass, result["flow_id"], {"host": f" {PLUG_IP} "})
+    assert result["step_id"] == "credentials"
+    result = await _configure(hass, result["flow_id"], {})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"] == READ_ONLY_DATA
 
@@ -113,6 +125,8 @@ async def test_discovery_manual_checkbox_opens_the_manual_step(hass: HomeAssista
     assert result["step_id"] == "manual"
 
     result = await _configure(hass, result["flow_id"], {"host": PLUG_IP})
+    assert result["step_id"] == "credentials"
+    result = await _configure(hass, result["flow_id"], {})
     assert result["type"] is FlowResultType.CREATE_ENTRY
 
 
@@ -159,6 +173,8 @@ async def test_manual_step_errors(
 
     udp_client.receive_error = None
     result = await _configure(hass, result["flow_id"], {"host": PLUG_IP})
+    assert result["step_id"] == "credentials"
+    result = await _configure(hass, result["flow_id"], {})
     assert result["type"] is FlowResultType.CREATE_ENTRY
 
 
@@ -204,20 +220,59 @@ async def test_reconfigure(hass: HomeAssistant, udp_client: PlugStateListenerStu
 async def test_reconfigure_keeps_the_control_credentials(
     hass: HomeAssistant, udp_client: PlugStateListenerStub
 ) -> None:
-    """Test that updating the address does not drop the credentials stored in the options."""
+    """Test that the address can be updated without typing the password again: the user ID is filled in."""
 
-    data = {**READ_ONLY_DATA, CONF_PASSWORD: "test-password", CONF_USER_ID: 0x1A2B3C4D}
-    entry = MockConfigEntry(domain=DOMAIN, unique_id=PLUG_MAC, data=data)
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=PLUG_MAC, data=CONTROL_DATA)
     entry.add_to_hass(hass)
     udp_client.state = PlugFramePayload.to_plug_state(build_frame(ip_address="192.168.1.80"))
 
     result = await entry.start_reconfigure_flow(hass)
-    result = await _configure(hass, result["flow_id"], {"host": "192.168.1.80"})
+    with patch(CONTROLLER) as client_class:
+        result = await _configure(
+            hass, result["flow_id"], {"host": "192.168.1.80", CONF_USER_ID: "1a2b3c4d", CONF_PASSWORD: ""}
+        )
 
     assert result["reason"] == "reconfigure_successful"
-    assert entry.data[CONF_PASSWORD] == "test-password"
-    assert entry.data[CONF_USER_ID] == 0x1A2B3C4D
-    assert entry.data["host"] == "192.168.1.80"
+    assert entry.data == {**CONTROL_DATA, "host": "192.168.1.80"}
+    client_class.assert_not_called()
+
+
+async def test_reconfigure_adds_then_removes_the_credentials(hass: HomeAssistant) -> None:
+    """Test that credentials can be added to a read-only plug, then cleared."""
+
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=PLUG_MAC, data=READ_ONLY_DATA)
+    entry.add_to_hass(hass)
+
+    result = await entry.start_reconfigure_flow(hass)
+    with patch(CONTROLLER) as client_class:
+        result = await _configure(hass, result["flow_id"], {"host": PLUG_IP, **CREDENTIALS_INPUT})
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.data == CONTROL_DATA
+    client_class.return_value.verify_credentials.assert_called_once_with(device_id=PLUG_DEVICE_ID)
+
+    result = await entry.start_reconfigure_flow(hass)
+    result = await _configure(hass, result["flow_id"], {"host": PLUG_IP})
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.data == READ_ONLY_DATA
+
+
+@pytest.mark.parametrize(
+    ("verify_error", "expected_error"),
+    [(SeeTimeAuthenticationException(), "invalid_auth"), (RuntimeError("boom"), "unknown")],
+)
+async def test_reconfigure_credential_errors(hass: HomeAssistant, verify_error: Exception, expected_error: str) -> None:
+    """Test that refused credentials leave the entry unchanged."""
+
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=PLUG_MAC, data=CONTROL_DATA)
+    entry.add_to_hass(hass)
+    result = await entry.start_reconfigure_flow(hass)
+    with patch(CONTROLLER) as client_class:
+        client_class.return_value.verify_credentials.side_effect = verify_error
+        result = await _configure(
+            hass, result["flow_id"], {"host": PLUG_IP, CONF_USER_ID: "1a2b3c4d", CONF_PASSWORD: "wrong"}
+        )
+    assert result["errors"] == {"base": expected_error}
+    assert entry.data == CONTROL_DATA
 
 
 async def test_reconfigure_rejects_another_plug(hass: HomeAssistant, udp_client: PlugStateListenerStub) -> None:
@@ -228,11 +283,60 @@ async def test_reconfigure_rejects_another_plug(hass: HomeAssistant, udp_client:
     udp_client.state = PlugFramePayload.to_plug_state(build_frame(mac_address="68:c6:3a:00:00:01"))
 
     result = await entry.start_reconfigure_flow(hass)
-    result = await _configure(hass, result["flow_id"], {"host": PLUG_IP})
+    with patch(CONTROLLER) as client_class:
+        result = await _configure(hass, result["flow_id"], {"host": PLUG_IP, **CREDENTIALS_INPUT})
     assert result["reason"] == "wrong_device"
+    # The password must never be sent to another plug
+    client_class.assert_not_called()
 
 
-# --- Options (log level + optional control credentials) --------------------
+# --- Credentials step ------------------------------------------------------
+
+
+async def test_credentials_enable_control(hass: HomeAssistant) -> None:
+    """Test that the credentials entered when adding the plug are verified, then stored."""
+
+    result = await _start(hass)
+    result = await _configure(hass, result["flow_id"], {"plug": PLUG_MAC})
+    with patch(CONTROLLER) as client_class:
+        result = await _configure(hass, result["flow_id"], CREDENTIALS_INPUT)
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"] == CONTROL_DATA
+    assert client_class.call_args.kwargs["user_id"] == 0x1A2B3C4D
+    client_class.return_value.verify_credentials.assert_called_once_with(device_id=PLUG_DEVICE_ID)
+
+
+@pytest.mark.parametrize(
+    ("user_input", "verify_error", "expected_error"),
+    [
+        ({CONF_PASSWORD: "test-password"}, None, "incomplete_credentials"),
+        ({CONF_USER_ID: "1a2b3c4d"}, None, "incomplete_credentials"),
+        ({CONF_PASSWORD: "test-password", CONF_USER_ID: "nothex"}, None, "invalid_user_id"),
+        (CREDENTIALS_INPUT, SeeTimeAuthenticationException(), "invalid_auth"),
+        (CREDENTIALS_INPUT, SeeTimeConnectionException(), "control_unreachable"),
+        (CREDENTIALS_INPUT, RuntimeError("boom"), "unknown"),
+    ],
+)
+async def test_credentials_errors(
+    hass: HomeAssistant, user_input: dict[str, Any], verify_error: Exception | None, expected_error: str
+) -> None:
+    """Test that each credential problem shows its own error, and that the plug can still be added without them."""
+
+    result = await _start(hass)
+    result = await _configure(hass, result["flow_id"], {"plug": PLUG_MAC})
+    with patch(CONTROLLER) as client_class:
+        client_class.return_value.verify_credentials.side_effect = verify_error
+        result = await _configure(hass, result["flow_id"], user_input)
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": expected_error}
+
+    result = await _configure(hass, result["flow_id"], {})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"] == READ_ONLY_DATA
+
+
+# --- Options ---------------------------------------------------------------
 
 
 async def _open_options(hass: HomeAssistant, entry: MockConfigEntry) -> dict[str, Any]:
@@ -243,99 +347,21 @@ async def _open_options(hass: HomeAssistant, entry: MockConfigEntry) -> dict[str
     return result
 
 
-async def test_options_change_the_log_level(hass: HomeAssistant) -> None:
-    """Test that the log level can be changed without touching the credentials."""
+async def test_options_leave_the_credentials_alone(hass: HomeAssistant) -> None:
+    """Test that the options are saved, with their defaults, and never touch the credentials."""
 
-    entry = MockConfigEntry(domain=DOMAIN, unique_id=PLUG_MAC, data=READ_ONLY_DATA)
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=PLUG_MAC, data=CONTROL_DATA)
     result = await _open_options(hass, entry)
-
     result = dict(await hass.config_entries.options.async_configure(result["flow_id"], {CONF_LOG_LEVEL: "debug"}))
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert entry.options == {CONF_LOG_LEVEL: "debug", CONF_DEVICE_POWER_OFF: 0.5, CONF_DEVICE_POWER_ON: 0.9}
-    assert CONF_PASSWORD not in entry.data
+    assert entry.data == CONTROL_DATA
 
-
-async def test_options_add_credentials_to_enable_control(hass: HomeAssistant) -> None:
-    """Test that valid credentials entered in the options are verified and stored with the user id as a number."""
-
-    entry = MockConfigEntry(domain=DOMAIN, unique_id=PLUG_MAC, data=READ_ONLY_DATA)
-    result = await _open_options(hass, entry)
-
-    control_client = MagicMock()
-    with patch("custom_components.see_time.config_flow.PlugControllerTcp", return_value=control_client) as client_class:
-        result = dict(
-            await hass.config_entries.options.async_configure(
-                result["flow_id"],
-                {CONF_LOG_LEVEL: "warning", CONF_PASSWORD: "test-password", CONF_USER_ID: "0x1a2b3c4d"},
-            )
-        )
-
-    assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert entry.data[CONF_PASSWORD] == "test-password"
-    assert entry.data[CONF_USER_ID] == 0x1A2B3C4D
-    assert client_class.call_args.kwargs["user_id"] == 0x1A2B3C4D
-    control_client.verify_credentials.assert_called_once_with(device_id=PLUG_DEVICE_ID)
-
-
-@pytest.mark.parametrize(
-    ("extra_input", "verify_error", "expected_error"),
-    [
-        ({CONF_PASSWORD: "test-password"}, None, "incomplete_credentials"),
-        ({CONF_USER_ID: "1a2b3c4d"}, None, "incomplete_credentials"),
-        ({CONF_PASSWORD: "test-password", CONF_USER_ID: "nothex"}, None, "invalid_user_id"),
-        ({CONF_PASSWORD: "test-password", CONF_USER_ID: "1a2b3c4d"}, SeeTimeAuthenticationException(), "invalid_auth"),
-        (
-            {CONF_PASSWORD: "test-password", CONF_USER_ID: "1a2b3c4d"},
-            SeeTimeConnectionException(),
-            "control_unreachable",
-        ),
-    ],
-)
-async def test_options_credential_errors(
-    hass: HomeAssistant,
-    extra_input: dict[str, Any],
-    verify_error: Exception | None,
-    expected_error: str,
-) -> None:
-    """Test that each credential problem shows its own error and stores nothing."""
-
-    entry = MockConfigEntry(domain=DOMAIN, unique_id=PLUG_MAC, data=READ_ONLY_DATA)
-    result = await _open_options(hass, entry)
-
-    control_client = MagicMock()
-    control_client.verify_credentials.side_effect = verify_error
-    with patch("custom_components.see_time.config_flow.PlugControllerTcp", return_value=control_client):
-        result = dict(
-            await hass.config_entries.options.async_configure(
-                result["flow_id"], {CONF_LOG_LEVEL: "warning", **extra_input}
-            )
-        )
-
-    assert result["type"] is FlowResultType.FORM
-    assert result["errors"] == {"base": expected_error}
-    assert CONF_PASSWORD not in entry.data
-
-
-async def test_options_keep_the_saved_credentials(hass: HomeAssistant) -> None:
-    """Test that the power of the plug can be changed without typing the password again, nor reaching the plug."""
-
-    data = {**READ_ONLY_DATA, CONF_PASSWORD: "test-password", CONF_USER_ID: 0x1A2B3C4D}
-    entry = MockConfigEntry(domain=DOMAIN, unique_id=PLUG_MAC, data=data)
-    result = await _open_options(hass, entry)
-
-    with patch("custom_components.see_time.config_flow.PlugControllerTcp") as client_class:
-        result = dict(
-            await hass.config_entries.options.async_configure(
-                result["flow_id"],
-                {CONF_DEVICE_POWER_OFF: 0.3, CONF_DEVICE_POWER_ON: 1.2, CONF_USER_ID: "1a2b3c4d"},
-            )
-        )
-
-    assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert entry.options[CONF_DEVICE_POWER_OFF] == 0.3
-    assert entry.options[CONF_DEVICE_POWER_ON] == 1.2
-    assert entry.data == data
-    client_class.assert_not_called()
+    result = dict(await hass.config_entries.options.async_init(entry.entry_id))
+    await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_DEVICE_POWER_OFF: 0.3, CONF_DEVICE_POWER_ON: 1.2}
+    )
+    assert entry.options == {CONF_LOG_LEVEL: "debug", CONF_DEVICE_POWER_OFF: 0.3, CONF_DEVICE_POWER_ON: 1.2}
 
 
 @pytest.mark.parametrize("power", [-0.1, 10.1])
@@ -346,40 +372,3 @@ async def test_options_reject_an_impossible_power(hass: HomeAssistant, power: fl
     result = await _open_options(hass, entry)
     with pytest.raises(InvalidData):
         await hass.config_entries.options.async_configure(result["flow_id"], {CONF_DEVICE_POWER_OFF: power})
-
-
-async def test_options_remove_credentials(hass: HomeAssistant) -> None:
-    """Test that clearing the credentials in the options turns the plug back into a read-only device."""
-
-    data = {**READ_ONLY_DATA, CONF_PASSWORD: "test-password", CONF_USER_ID: 0x1A2B3C4D}
-    entry = MockConfigEntry(domain=DOMAIN, unique_id=PLUG_MAC, data=data)
-    result = await _open_options(hass, entry)
-
-    result = dict(
-        await hass.config_entries.options.async_configure(
-            result["flow_id"], {CONF_LOG_LEVEL: "warning", CONF_PASSWORD: "", CONF_USER_ID: ""}
-        )
-    )
-    assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert CONF_PASSWORD not in entry.data
-    assert CONF_USER_ID not in entry.data
-
-
-async def test_options_read_device_id_from_a_frame_for_legacy_entries(hass: HomeAssistant) -> None:
-    """Test that credentials can be added to an entry saved before the device id was stored."""
-
-    entry = MockConfigEntry(domain=DOMAIN, unique_id=PLUG_MAC, data={"host": PLUG_IP, "port": DEFAULT_PORT})
-    result = await _open_options(hass, entry)
-
-    control_client = MagicMock()
-    with patch("custom_components.see_time.config_flow.PlugControllerTcp", return_value=control_client):
-        result = dict(
-            await hass.config_entries.options.async_configure(
-                result["flow_id"],
-                {CONF_LOG_LEVEL: "warning", CONF_PASSWORD: "test-password", CONF_USER_ID: "1a2b3c4d"},
-            )
-        )
-
-    assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert entry.data[CONF_PASSWORD] == "test-password"
-    control_client.verify_credentials.assert_called_once_with(device_id=PLUG_DEVICE_ID)
