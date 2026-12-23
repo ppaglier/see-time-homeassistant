@@ -63,6 +63,9 @@ docker compose up             # Start Home Assistant
 2. **Tech docs separation** - Developer guidance goes in `DEV_GUIDE.md`, `CONTRIBUTING.md` and `docs/`.
 3. **Tests markers** - Every test has one marker: `unit`, `integration` or `e2e`.
 4. **Translations** - `strings.json` and `translations/en.json` are identical. Update `translations/fr.json` with them.
+5. **Branching (mandatory)** - `main` is for releases only, `dev` for pre-releases (`-rc.N`) only. Never commit or push
+   directly to either: branch from `dev` and open a PR into `dev`. `main` only receives PRs from `dev`.
+6. **Version bump** - Every PR bumps the version in `manifest.json` and `pyproject.toml`. Run `uv lock` afterwards.
 
 ## Testing Strategy
 

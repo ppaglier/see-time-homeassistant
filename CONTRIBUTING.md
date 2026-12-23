@@ -70,8 +70,10 @@ git remote add upstream https://github.com/ppaglier/see-time-homeassistant.git
 
 ### 4. Create a Feature Branch
 
+Branch from `dev`, never from `main`:
+
 ```bash
-git checkout -b feature/my-feature
+git checkout -b feature/my-feature upstream/dev
 ```
 
 ### 5. Keep Your Fork Updated
@@ -243,11 +245,23 @@ We follow **Semantic Versioning** (MAJOR.MINOR.PATCH):
 - `MINOR`: New features (backwards compatible)
 - `PATCH`: Bug fixes
 
+### Branches
+
+These rules are mandatory:
+
+| Branch | Used for | Receives |
+|---|---|---|
+| `main` | Releases only (`0.X.Y`) | PRs from `dev` only |
+| `dev` | Pre-releases only (`0.X.Y-rc.N`) | PRs from feature, fix and release branches |
+
+Never push directly to `main` or `dev`. Every PR bumps the version in `manifest.json` and `pyproject.toml`; run `uv lock`
+afterwards to update `uv.lock`.
+
 ### Release Workflow
 
 #### Pre-release Flow
 
-1. **Create a pre-release branch** (e.g., `release/0.X.Y-beta`):
+1. **Create a pre-release branch** (e.g., `release/0.X.Y-rc.N`):
    - Update version in `pyproject.toml` (top of file) and `manifest.json`
 
 2. **Create and merge PR**:
@@ -257,8 +271,8 @@ We follow **Semantic Versioning** (MAJOR.MINOR.PATCH):
 3. **Create the GitHub Release**:
    - Go to [Releases](https://github.com/ppaglier/see-time-homeassistant/releases)
    - Click "Create a new release"
-   - Tag: `0.X.Y-beta` (matching the version you updated)
-   - Title: `0.X.Y-beta`
+   - Tag: `0.X.Y-rc.N` (matching the version you updated)
+   - Title: `0.X.Y-rc.N`
    - Description: Use the [Release Template](.github/release_template.md)
    - **Target**: Select `dev` branch
    - **Check**: "Set as a pre-release"
