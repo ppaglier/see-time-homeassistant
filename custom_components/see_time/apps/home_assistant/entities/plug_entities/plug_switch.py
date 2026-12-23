@@ -19,7 +19,8 @@ from custom_components.see_time.lib.domain.shared.exceptions import SeeTimeExcep
 class PlugSwitch(SeeTimePlugEntity, SwitchEntity):
     """Switch the plug on or off. Added only when the entry has control credentials."""
 
-    _attr_translation_key = "plug"
+    # Main entity of the device: it takes the name of the plug
+    _attr_name = None
     _attr_device_class = SwitchDeviceClass.OUTLET
 
     def __init__(self, entry: SeeTimeLightPlugConfigEntry) -> None:

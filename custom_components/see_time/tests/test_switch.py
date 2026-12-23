@@ -49,6 +49,15 @@ async def test_no_switch_without_credentials(hass: HomeAssistant, config_entry: 
     assert er.async_get(hass).async_get_entity_id("switch", DOMAIN, f"{PLUG_MAC}_plug") is None
 
 
+async def test_switch_is_the_main_entity(hass: HomeAssistant, config_entry_with_control: MockConfigEntry) -> None:
+    """Test that the switch takes the name of the plug, with nothing added."""
+
+    entity_id = await _setup(hass, config_entry_with_control)
+    state = hass.states.get(entity_id)
+    assert state is not None
+    assert state.name == config_entry_with_control.title
+
+
 async def test_switch_follows_the_frames(
     hass: HomeAssistant, config_entry_with_control: MockConfigEntry, push_frame: PushFrame
 ) -> None:

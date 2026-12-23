@@ -232,11 +232,12 @@ The integration creates one device per plug, named after the plug, with these en
 </details>
 
 <details>
-  <summary>Plug (switch)</summary>
+  <summary>Switch (main entity)</summary>
 
-  - **Entity ID**: `switch.<plug_name>_plug` (e.g. `switch.prise_connecte_plug`)
+  - **Entity ID**: `switch.<plug_name>` (e.g. `switch.prise_connecte`)
   - **Type**: Switch
   - **Device class**: Outlet
+  - **Name**: the name of the plug itself, as it is the main entity of the device.
   - **Description**: turns the plug on or off. It shows the requested state at once (optimistically), then the next
     broadcast from the plug confirms or corrects it.
   - **Availability**: created **only** when the control credentials are set (see

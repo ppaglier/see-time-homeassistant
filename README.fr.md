@@ -244,11 +244,12 @@ L'intégration crée un appareil par prise, nommé d'après la prise, avec ces e
 </details>
 
 <details>
-  <summary>Prise (interrupteur)</summary>
+  <summary>Interrupteur (entité principale)</summary>
 
-  - **Entity ID** : `switch.<nom_prise>_plug` (ex. `switch.prise_connecte_plug`)
+  - **Entity ID** : `switch.<nom_prise>` (ex. `switch.prise_connecte`)
   - **Type** : interrupteur
   - **Classe d'appareil** : Outlet (prise)
+  - **Nom** : celui de la prise, car c'est l'entité principale de l'appareil.
   - **Description** : allume ou éteint la prise. Il affiche l'état demandé tout de suite (de façon optimiste), puis la
     diffusion suivante de la prise confirme ou corrige.
   - **Disponibilité** : créé **uniquement** quand les identifiants de contrôle sont renseignés (voir

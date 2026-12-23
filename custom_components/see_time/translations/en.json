@@ -89,11 +89,6 @@
       "device_energy": {
         "name": "Device energy"
       }
-    },
-    "switch": {
-      "plug": {
-        "name": "Plug"
-      }
     }
   }
 }
