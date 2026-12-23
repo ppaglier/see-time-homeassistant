@@ -46,6 +46,8 @@ It monitors the plug out of the box, and — once you add the control credential
 
 - **State**: whether the plug is switched on or off, updated within seconds of the plug changing.
 - **Power**: the power drawn by the connected device, in watts, in near real time.
+- **Energy**: the energy used by the connected device, in kWh, ready for the Energy dashboard.
+- **Consumption of the plug itself**: its own power (W) and energy (Wh), estimated from its state.
 - **Switch** *(optional)*: turn the plug on or off. Needs the control credentials (see
   [Switching the plug](#switching-the-plug-optional)); without them the integration stays read-only.
 - **Local push**: no polling. The plug pushes its state and the entities follow it; the device shows up as `local_push`
@@ -188,6 +190,41 @@ The integration creates one device per plug, named after the plug, with these en
 </details>
 
 <details>
+  <summary>Energy (sensor)</summary>
+
+  - **Entity ID**: `sensor.<plug_name>_energy` (e.g. `sensor.prise_connecte_energy`)
+  - **Unit**: kWh
+  - **Device class**: Energy
+  - **State class**: Total
+  - **Description**: the energy used by the device plugged into the socket, added up from **Power**. The total is kept when
+    Home Assistant restarts. Nothing is counted while Home Assistant is stopped or the plug is unavailable.
+  - **Availability**: `unavailable` until the first frame, and after 30 seconds of silence.
+</details>
+
+<details>
+  <summary>Device power (sensor)</summary>
+
+  - **Entity ID**: `sensor.<plug_name>_device_power` (e.g. `sensor.prise_connecte_device_power`)
+  - **Unit**: W (Watts)
+  - **Device class**: Power
+  - **State class**: Measurement
+  - **Description**: the power drawn by the plug itself: 0.5 W when it is off, 0.9 W when it is on. These are fixed values, not
+    a measurement, and they are not included in **Power**.
+  - **Availability**: `unavailable` until the first frame, and after 30 seconds of silence.
+</details>
+
+<details>
+  <summary>Device consumption (sensor)</summary>
+
+  - **Entity ID**: `sensor.<plug_name>_device_consumption` (e.g. `sensor.prise_connecte_device_consumption`)
+  - **Unit**: Wh
+  - **Device class**: Energy
+  - **State class**: Total
+  - **Description**: the energy used by the plug itself, added up from **Device power** in the same way as **Energy**.
+  - **Availability**: `unavailable` until the first frame, and after 30 seconds of silence.
+</details>
+
+<details>
   <summary>Plug (switch)</summary>
 
   - **Entity ID**: `switch.<plug_name>_plug` (e.g. `switch.prise_connecte_plug`)
@@ -201,14 +238,12 @@ The integration creates one device per plug, named after the plug, with these en
 
 ## Energy dashboard
 
-The **Power** sensor reports instantaneous power (W), which the Home Assistant **Energy dashboard** cannot use
-directly — the dashboard expects energy (kWh). To track the energy used by the device on the plug, turn the power into
-energy with a Riemann sum integral, then add that to the dashboard:
+The **Energy** sensor can be added directly to the Home Assistant **Energy dashboard**:
 
-1. Go to **Settings** > **Devices & Services** > **Helpers** > **+ Create Helper** > **Integral sensor**.
-2. Pick the plug's **Power** sensor as the input, choose the **Left Riemann sum**, and set the unit to **kWh**.
-3. Go to **Settings** > **Dashboards** > **Energy**, and under **Individual devices** add the integral sensor you just
-   created.
+1. Go to **Settings** > **Dashboards** > **Energy**.
+2. Under **Individual devices**, add the plug's **Energy** sensor.
+
+To also track what the plug itself uses, add **Device consumption** in the same way.
 
 ## Troubleshooting
 

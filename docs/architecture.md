@@ -64,7 +64,8 @@ format.
   - `PlugStateListener`: discover the plugs on the network, and stream their broadcast state;
   - `PlugController`: log in to a plug and set its state, or just verify credentials.
 - **`plug_management/plugs/`** — the `PlugState` model (`device_id`, `device_name`, `hostname`, `ip_address`,
-  `mac_address`, `is_on`, `power`) and its `PlugStateBuilder`.
+  `mac_address`, `is_on`, `power`, and the derived `device_power`) and its `PlugStateBuilder`. `EnergyMeter` turns power
+  readings into energy (left Riemann sum).
 
 Every model has a builder; the domain never imports anything from `application/` or `infrastructure/`.
 
@@ -128,7 +129,9 @@ event loop with `call_soon_threadsafe`. After `FRAME_TIMEOUT` without a frame, t
 `SeeTimeBaseEntity` (`CoordinatorEntity`) is the root; `SeeTimePlugEntity` adds the single Home Assistant device (named
 after the plug, identified by its MAC address). The concrete entities live in `entities/plug_entities/`:
 
-- `PlugStateBinarySensor` and `PlugPowerSensor` read from the coordinator;
+- `PlugStateBinarySensor`, `PlugPowerSensor` and `PlugDevicePowerSensor` read from the coordinator;
+- `PlugEnergySensor` and `PlugDeviceConsumptionSensor` extend `SeeTimeEnergyEntity`, which feeds an `EnergyMeter` at each
+  frame, pauses it when the plug is silent, and restores the total after a restart;
 - `PlugSwitch` reads its state from the coordinator and **writes through `SetPlugStateHandler`** — it never calls an
   adapter directly — then trusts the next broadcast.
 

@@ -40,3 +40,10 @@ def test_builder_sets_every_field() -> None:
     assert state.hostname == "host"
     assert state.ip_address == "10.0.0.5"
     assert state.mac_address == "AA:BB:CC:DD:EE:FF"
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(("is_on", "expected"), [(False, 0.5), (True, 0.9)])
+def test_device_power_depends_on_the_state(is_on: bool, expected: float) -> None:
+    """Test that the plug itself draws more when it is on, whatever the connected device draws."""
+    assert PlugStateBuilder().with_is_on(is_on).with_power(100).build().device_power == expected

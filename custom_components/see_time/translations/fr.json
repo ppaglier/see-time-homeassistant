@@ -78,6 +78,14 @@
         "name": "État"
       }
     },
+    "sensor": {
+      "device_power": {
+        "name": "Puissance de la prise"
+      },
+      "device_consumption": {
+        "name": "Consommation de la prise"
+      }
+    },
     "switch": {
       "plug": {
         "name": "Prise"

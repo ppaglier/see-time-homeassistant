@@ -48,6 +48,8 @@ et l'éteindre.
 
 - **État** : si la prise est allumée ou éteinte, mis à jour en quelques secondes après un changement.
 - **Puissance** : la puissance consommée par l'appareil branché, en watts, en quasi temps réel.
+- **Énergie** : l'énergie consommée par l'appareil branché, en kWh, prête pour le tableau de bord Énergie.
+- **Consommation propre de la prise** : sa puissance (W) et son énergie (Wh), estimées d'après son état.
 - **Interrupteur** *(optionnel)* : allume ou éteint la prise. Nécessite les identifiants de contrôle (voir
   [Allumer et éteindre la prise](#allumer-et-éteindre-la-prise-optionnel)) ; sans eux, l'intégration reste en lecture
   seule.
@@ -197,6 +199,42 @@ L'intégration crée un appareil par prise, nommé d'après la prise, avec ces e
 </details>
 
 <details>
+  <summary>Énergie (capteur)</summary>
+
+  - **Entity ID** : `sensor.<nom_prise>_energy` (ex. `sensor.prise_connecte_energy`)
+  - **Unité** : kWh
+  - **Classe d'appareil** : Energy
+  - **Classe d'état** : Total
+  - **Description** : l'énergie consommée par l'appareil branché, cumulée à partir de **Puissance**. Le total est conservé au
+    redémarrage de Home Assistant. Rien n'est compté quand Home Assistant est arrêté ou la prise indisponible.
+  - **Disponibilité** : `indisponible` jusqu'à la première trame, et après 30 secondes de silence.
+</details>
+
+<details>
+  <summary>Puissance de la prise (capteur)</summary>
+
+  - **Entity ID** : `sensor.<nom_prise>_device_power` (ex. `sensor.prise_connecte_device_power`)
+  - **Unité** : W (watts)
+  - **Classe d'appareil** : Power
+  - **Classe d'état** : Measurement
+  - **Description** : la puissance consommée par la prise elle-même : 0,5 W éteinte, 0,9 W allumée. Ce sont des valeurs fixes,
+    pas une mesure, et elles ne sont pas incluses dans **Puissance**.
+  - **Disponibilité** : `indisponible` jusqu'à la première trame, et après 30 secondes de silence.
+</details>
+
+<details>
+  <summary>Consommation de la prise (capteur)</summary>
+
+  - **Entity ID** : `sensor.<nom_prise>_device_consumption` (ex. `sensor.prise_connecte_device_consumption`)
+  - **Unité** : Wh
+  - **Classe d'appareil** : Energy
+  - **Classe d'état** : Total
+  - **Description** : l'énergie consommée par la prise elle-même, cumulée à partir de **Puissance de la prise**, comme
+    **Énergie**.
+  - **Disponibilité** : `indisponible` jusqu'à la première trame, et après 30 secondes de silence.
+</details>
+
+<details>
   <summary>Prise (interrupteur)</summary>
 
   - **Entity ID** : `switch.<nom_prise>_plug` (ex. `switch.prise_connecte_plug`)
@@ -210,16 +248,12 @@ L'intégration crée un appareil par prise, nommé d'après la prise, avec ces e
 
 ## Tableau de bord Énergie
 
-Le capteur **Puissance** indique une puissance instantanée (W), que le **tableau de bord Énergie** de Home Assistant ne
-peut pas utiliser directement — il attend de l'énergie (kWh). Pour suivre l'énergie consommée par l'appareil branché,
-transformez la puissance en énergie avec une somme de Riemann, puis ajoutez-la au tableau de bord :
+Le capteur **Énergie** s'ajoute directement au **tableau de bord Énergie** de Home Assistant :
 
-1. Allez dans **Paramètres** > **Appareils et services** > **Assistants** > **+ Créer un assistant** > **Capteur
-   d'intégrale (somme de Riemann)**.
-2. Choisissez le capteur **Puissance** de la prise en entrée, la méthode **Somme de Riemann à gauche**, et l'unité
-   **kWh**.
-3. Allez dans **Paramètres** > **Tableaux de bord** > **Énergie**, et sous **Appareils individuels** ajoutez le capteur
-   d'intégrale que vous venez de créer.
+1. Allez dans **Paramètres** > **Tableaux de bord** > **Énergie**.
+2. Sous **Appareils individuels**, ajoutez le capteur **Énergie** de la prise.
+
+Pour suivre aussi ce que consomme la prise elle-même, ajoutez **Consommation de la prise** de la même façon.
 
 ## Dépannage
 

@@ -78,6 +78,14 @@
         "name": "State"
       }
     },
+    "sensor": {
+      "device_power": {
+        "name": "Device power"
+      },
+      "device_consumption": {
+        "name": "Device consumption"
+      }
+    },
     "switch": {
       "plug": {
         "name": "Plug"

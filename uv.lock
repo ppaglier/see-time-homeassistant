@@ -2991,7 +2991,7 @@ wheels = [
 
 [[package]]
 name = "see-time-homeassistant"
-version = "0.1.0rc2"
+version = "0.1.0rc3"
 source = { virtual = "." }
 default-groups = ["dev", "test"]
 dependencies = [
