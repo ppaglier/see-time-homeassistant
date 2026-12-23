@@ -68,15 +68,15 @@ async def test_energy_adds_up(
     clock.monotonic.return_value = 3600
     await push_frame(is_on=False)
     assert float(_sensor(hass, "energy").state) == 2
-    assert float(_sensor(hass, "device_consumption").state) == 0.9
+    assert float(_sensor(hass, "device_energy").state) == 0.9
 
     clock.monotonic.return_value = 7200
     await push_frame(is_on=False)
     assert float(_sensor(hass, "energy").state) == 2
-    assert float(_sensor(hass, "device_consumption").state) == 1.4
+    assert float(_sensor(hass, "device_energy").state) == 1.4
 
     assert _sensor(hass, "energy").attributes[ATTR_UNIT_OF_MEASUREMENT] == "kWh"
-    assert _sensor(hass, "device_consumption").attributes[ATTR_UNIT_OF_MEASUREMENT] == "Wh"
+    assert _sensor(hass, "device_energy").attributes[ATTR_UNIT_OF_MEASUREMENT] == "Wh"
 
 
 async def test_changing_the_device_power_keeps_the_total(
@@ -88,7 +88,7 @@ async def test_changing_the_device_power_keeps_the_total(
     await push_frame(is_on=True)
     clock.monotonic.return_value = 3600
     await push_frame(is_on=True)
-    assert float(_sensor(hass, "device_consumption").state) == 0.9
+    assert float(_sensor(hass, "device_energy").state) == 0.9
 
     hass.config_entries.async_update_entry(
         config_entry, options={CONF_DEVICE_POWER_OFF: 0.2, CONF_DEVICE_POWER_ON: 2.0}
@@ -99,7 +99,7 @@ async def test_changing_the_device_power_keeps_the_total(
     clock.monotonic.return_value = 7200
     await push_frame(is_on=False)
     assert float(_sensor(hass, "device_power").state) == 0.2
-    assert float(_sensor(hass, "device_consumption").state) == 2.9
+    assert float(_sensor(hass, "device_energy").state) == 2.9
 
 
 async def test_silence_is_not_counted(
@@ -128,7 +128,7 @@ async def test_energy_is_restored(
 
     registry = er.async_get(hass)
     stored = []
-    for key, value, unit in (("energy", 12.5, "kWh"), ("device_consumption", 42.0, "Wh")):
+    for key, value, unit in (("energy", 12.5, "kWh"), ("device_energy", 42.0, "Wh")):
         entity_id = registry.async_get_or_create(
             "sensor", DOMAIN, f"{PLUG_MAC}_{key}", config_entry=config_entry
         ).entity_id
@@ -140,4 +140,4 @@ async def test_energy_is_restored(
     clock.monotonic.return_value = 3600
     await push_frame(is_on=True, power_mw=1_000_000)
     assert float(_sensor(hass, "energy").state) == 13.5
-    assert float(_sensor(hass, "device_consumption").state) == 42.9
+    assert float(_sensor(hass, "device_energy").state) == 42.9

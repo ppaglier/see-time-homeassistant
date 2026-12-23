@@ -49,7 +49,7 @@ et l'éteindre.
 - **État** : si la prise est allumée ou éteinte, mis à jour en quelques secondes après un changement.
 - **Puissance** : la puissance consommée par l'appareil branché, en watts, en quasi temps réel.
 - **Énergie** : l'énergie consommée par l'appareil branché, en kWh, prête pour le tableau de bord Énergie.
-- **Consommation propre de la prise** : sa puissance (W) et son énergie (Wh), estimées d'après son état.
+- **Puissance et énergie de la prise** : ce qu'elle utilise elle-même (en W et en Wh), estimé d'après son état.
 - **Interrupteur** *(optionnel)* : allume ou éteint la prise. Nécessite les identifiants de contrôle (voir
   [Allumer et éteindre la prise](#allumer-et-éteindre-la-prise-optionnel)) ; sans eux, l'intégration reste en lecture
   seule.
@@ -170,7 +170,7 @@ changer plus tard sans casser les entités.
 > Les identifiants sont stockés dans le stockage de configuration chiffré de Home Assistant, jamais dans les journaux,
 > et ne sont envoyés qu'à la prise, sur votre réseau local. Voir [Confidentialité des données](#confidentialité-des-données).
 
-### Consommation propre de la prise
+### Puissance propre de la prise
 
 La prise n'indique pas ce qu'elle consomme elle-même. L'intégration utilise donc deux valeurs : 0,5 W éteinte (en
 veille) et 0,9 W allumée. Si vous en avez mesuré d'autres, indiquez-les (de 0 à 10 W) dans **Paramètres** > **Appareils
@@ -227,14 +227,14 @@ L'intégration crée un appareil par prise, nommé d'après la prise, avec ces e
   - **Classe d'état** : Measurement
   - **Description** : la puissance consommée par la prise elle-même : 0,5 W éteinte, 0,9 W allumée par défaut. Elle
     n'est pas mesurée, ni incluse dans **Puissance**. Voir
-    [Consommation propre de la prise](#consommation-propre-de-la-prise).
+    [Puissance propre de la prise](#puissance-propre-de-la-prise).
   - **Disponibilité** : `indisponible` jusqu'à la première trame, et après 30 secondes de silence.
 </details>
 
 <details>
-  <summary>Consommation de la prise (capteur)</summary>
+  <summary>Énergie de la prise (capteur)</summary>
 
-  - **Entity ID** : `sensor.<nom_prise>_device_consumption` (ex. `sensor.prise_connecte_device_consumption`)
+  - **Entity ID** : `sensor.<nom_prise>_device_energy` (ex. `sensor.prise_connecte_device_energy`)
   - **Unité** : Wh
   - **Classe d'appareil** : Energy
   - **Classe d'état** : Total
@@ -262,7 +262,7 @@ Le capteur **Énergie** s'ajoute directement au **tableau de bord Énergie** de 
 1. Allez dans **Paramètres** > **Tableaux de bord** > **Énergie**.
 2. Sous **Appareils individuels**, ajoutez le capteur **Énergie** de la prise.
 
-Pour suivre aussi ce que consomme la prise elle-même, ajoutez **Consommation de la prise** de la même façon.
+Pour suivre aussi ce que consomme la prise elle-même, ajoutez **Énergie de la prise** de la même façon.
 
 ## Dépannage
 

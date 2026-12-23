@@ -47,7 +47,7 @@ It monitors the plug out of the box, and — once you add the control credential
 - **State**: whether the plug is switched on or off, updated within seconds of the plug changing.
 - **Power**: the power drawn by the connected device, in watts, in near real time.
 - **Energy**: the energy used by the connected device, in kWh, ready for the Energy dashboard.
-- **Consumption of the plug itself**: its own power (W) and energy (Wh), estimated from its state.
+- **Power and energy of the plug itself**: what it uses (in W and Wh), estimated from its state.
 - **Switch** *(optional)*: turn the plug on or off. Needs the control credentials (see
   [Switching the plug](#switching-the-plug-optional)); without them the integration stays read-only.
 - **Local push**: no polling. The plug pushes its state and the entities follow it; the device shows up as `local_push`
@@ -221,9 +221,9 @@ The integration creates one device per plug, named after the plug, with these en
 </details>
 
 <details>
-  <summary>Device consumption (sensor)</summary>
+  <summary>Device energy (sensor)</summary>
 
-  - **Entity ID**: `sensor.<plug_name>_device_consumption` (e.g. `sensor.prise_connecte_device_consumption`)
+  - **Entity ID**: `sensor.<plug_name>_device_energy` (e.g. `sensor.prise_connecte_device_energy`)
   - **Unit**: Wh
   - **Device class**: Energy
   - **State class**: Total
@@ -250,7 +250,7 @@ The **Energy** sensor can be added directly to the Home Assistant **Energy dashb
 1. Go to **Settings** > **Dashboards** > **Energy**.
 2. Under **Individual devices**, add the plug's **Energy** sensor.
 
-To also track what the plug itself uses, add **Device consumption** in the same way.
+To also track what the plug itself uses, add **Device energy** in the same way.
 
 ## Troubleshooting
 
