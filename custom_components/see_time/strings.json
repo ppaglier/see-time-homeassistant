@@ -51,16 +51,20 @@
     "step": {
       "init": {
         "title": "Options",
-        "description": "Add the control credentials to switch the plug on and off. Leave them empty to only read its state.",
+        "description": "Set what the plug itself draws, and add the control credentials to switch it on and off. Clear both credentials to only read its state.",
         "data": {
           "log_level": "Log level",
+          "device_power_off": "Standby power of the plug",
+          "device_power_on": "Power of the plug when on",
           "user_id": "User ID (optional)",
           "password": "Password (optional)"
         },
         "data_description": {
           "log_level": "The level of detail of the integration logs.",
+          "device_power_off": "What the plug itself draws when it is off. Used by the Device power and Device consumption sensors.",
+          "device_power_on": "What the plug itself draws when it is on, without the connected device.",
           "user_id": "The hexadecimal user ID the plug is paired with, for example 1a2b3c4d. Needed, with the password, to switch the plug.",
-          "password": "The device password. Needed, with the user ID, to switch the plug on and off. Leave both empty to only read the state of the plug."
+          "password": "The device password. Needed, with the user ID, to switch the plug on and off. If it is already saved, leave it empty to keep it."
         }
       }
     },

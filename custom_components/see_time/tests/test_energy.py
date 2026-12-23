@@ -15,7 +15,7 @@ from pytest_homeassistant.common import (
     mock_restore_cache_with_extra_data,
 )
 
-from custom_components.see_time.const import DOMAIN, FRAME_TIMEOUT
+from custom_components.see_time.const import CONF_DEVICE_POWER_OFF, CONF_DEVICE_POWER_ON, DOMAIN, FRAME_TIMEOUT
 from custom_components.see_time.lib.domain.tests.frame_factory import PLUG_MAC
 from custom_components.see_time.tests.conftest import PushFrame
 
@@ -77,6 +77,29 @@ async def test_energy_adds_up(
 
     assert _sensor(hass, "energy").attributes[ATTR_UNIT_OF_MEASUREMENT] == "kWh"
     assert _sensor(hass, "device_consumption").attributes[ATTR_UNIT_OF_MEASUREMENT] == "Wh"
+
+
+async def test_changing_the_device_power_keeps_the_total(
+    hass: HomeAssistant, config_entry: MockConfigEntry, push_frame: PushFrame, clock: MagicMock
+) -> None:
+    """Test that new values apply at once, and only to the energy used from then on."""
+
+    await _setup(hass, config_entry)
+    await push_frame(is_on=True)
+    clock.monotonic.return_value = 3600
+    await push_frame(is_on=True)
+    assert float(_sensor(hass, "device_consumption").state) == 0.9
+
+    hass.config_entries.async_update_entry(
+        config_entry, options={CONF_DEVICE_POWER_OFF: 0.2, CONF_DEVICE_POWER_ON: 2.0}
+    )
+    await hass.async_block_till_done()
+    await push_frame(is_on=True)
+    assert float(_sensor(hass, "device_power").state) == 2.0
+    clock.monotonic.return_value = 7200
+    await push_frame(is_on=False)
+    assert float(_sensor(hass, "device_power").state) == 0.2
+    assert float(_sensor(hass, "device_consumption").state) == 2.9
 
 
 async def test_silence_is_not_counted(

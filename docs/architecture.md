@@ -64,7 +64,7 @@ format.
   - `PlugStateListener`: discover the plugs on the network, and stream their broadcast state;
   - `PlugController`: log in to a plug and set its state, or just verify credentials.
 - **`plug_management/plugs/`** — the `PlugState` model (`device_id`, `device_name`, `hostname`, `ip_address`,
-  `mac_address`, `is_on`, `power`, and the derived `device_power`) and its `PlugStateBuilder`. `EnergyMeter` turns power
+  `mac_address`, `is_on`, `power`) and its `PlugStateBuilder`. `EnergyMeter` turns power
   readings into energy (left Riemann sum).
 
 Every model has a builder; the domain never imports anything from `application/` or `infrastructure/`.

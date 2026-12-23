@@ -22,4 +22,4 @@ class PlugDeviceConsumptionSensor(SeeTimeEnergyEntity):
         super().__init__(entry, key="device_consumption")
 
     def _get_power(self, state: PlugState) -> float:
-        return state.device_power
+        return self._get_device_power(state)

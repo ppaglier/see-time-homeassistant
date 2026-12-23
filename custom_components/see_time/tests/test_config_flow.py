@@ -7,10 +7,12 @@ from unittest.mock import MagicMock, patch
 import pytest
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.data_entry_flow import FlowResultType, InvalidData
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.see_time.const import (
+    CONF_DEVICE_POWER_OFF,
+    CONF_DEVICE_POWER_ON,
     CONF_LOG_LEVEL,
     CONF_PASSWORD,
     CONF_USER_ID,
@@ -249,7 +251,7 @@ async def test_options_change_the_log_level(hass: HomeAssistant) -> None:
 
     result = dict(await hass.config_entries.options.async_configure(result["flow_id"], {CONF_LOG_LEVEL: "debug"}))
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert entry.options == {CONF_LOG_LEVEL: "debug"}
+    assert entry.options == {CONF_LOG_LEVEL: "debug", CONF_DEVICE_POWER_OFF: 0.5, CONF_DEVICE_POWER_ON: 0.9}
     assert CONF_PASSWORD not in entry.data
 
 
@@ -312,6 +314,38 @@ async def test_options_credential_errors(
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": expected_error}
     assert CONF_PASSWORD not in entry.data
+
+
+async def test_options_keep_the_saved_credentials(hass: HomeAssistant) -> None:
+    """Test that the power of the plug can be changed without typing the password again, nor reaching the plug."""
+
+    data = {**READ_ONLY_DATA, CONF_PASSWORD: "test-password", CONF_USER_ID: 0x1A2B3C4D}
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=PLUG_MAC, data=data)
+    result = await _open_options(hass, entry)
+
+    with patch("custom_components.see_time.config_flow.PlugControllerTcp") as client_class:
+        result = dict(
+            await hass.config_entries.options.async_configure(
+                result["flow_id"],
+                {CONF_DEVICE_POWER_OFF: 0.3, CONF_DEVICE_POWER_ON: 1.2, CONF_USER_ID: "1a2b3c4d"},
+            )
+        )
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options[CONF_DEVICE_POWER_OFF] == 0.3
+    assert entry.options[CONF_DEVICE_POWER_ON] == 1.2
+    assert entry.data == data
+    client_class.assert_not_called()
+
+
+@pytest.mark.parametrize("power", [-0.1, 10.1])
+async def test_options_reject_an_impossible_power(hass: HomeAssistant, power: float) -> None:
+    """Test that a negative or oversized power is refused."""
+
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=PLUG_MAC, data=READ_ONLY_DATA)
+    result = await _open_options(hass, entry)
+    with pytest.raises(InvalidData):
+        await hass.config_entries.options.async_configure(result["flow_id"], {CONF_DEVICE_POWER_OFF: power})
 
 
 async def test_options_remove_credentials(hass: HomeAssistant) -> None:

@@ -46,4 +46,5 @@ def test_builder_sets_every_field() -> None:
 @pytest.mark.parametrize(("is_on", "expected"), [(False, 0.5), (True, 0.9)])
 def test_device_power_depends_on_the_state(is_on: bool, expected: float) -> None:
     """Test that the plug itself draws more when it is on, whatever the connected device draws."""
-    assert PlugStateBuilder().with_is_on(is_on).with_power(100).build().device_power == expected
+    state = PlugStateBuilder().with_is_on(is_on).with_power(100).build()
+    assert state.get_device_power(when_off=0.5, when_on=0.9) == expected

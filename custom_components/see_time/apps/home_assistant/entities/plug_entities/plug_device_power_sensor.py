@@ -25,4 +25,4 @@ class PlugDevicePowerSensor(SeeTimePlugEntity, SensorEntity):
     def native_value(self) -> float | None:  # pyright: ignore[reportIncompatibleVariableOverride]
         """Return the power in watts."""
         state = self.coordinator.data
-        return state.device_power if state is not None else None
+        return self._get_device_power(state) if state is not None else None

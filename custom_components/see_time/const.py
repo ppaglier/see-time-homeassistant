@@ -13,6 +13,13 @@ CONF_LOG_LEVEL = "log_level"
 CONF_PASSWORD = "password"
 CONF_USER_ID = "user_id"
 
+# What the plug itself draws, in watts. The plug does not report it, so it is an option.
+CONF_DEVICE_POWER_OFF = "device_power_off"
+CONF_DEVICE_POWER_ON = "device_power_on"
+DEFAULT_DEVICE_POWER_OFF = 0.5
+DEFAULT_DEVICE_POWER_ON = 0.9
+MAX_DEVICE_POWER = 10.0
+
 
 class LogLevelEnum(StrEnum):
     """Log levels for the See-Time integration."""

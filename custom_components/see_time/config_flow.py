@@ -8,16 +8,22 @@ from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import format_mac
+from homeassistant.helpers.selector import NumberSelector, NumberSelectorConfig, NumberSelectorMode
 
 from custom_components.see_time.const import (
+    CONF_DEVICE_POWER_OFF,
+    CONF_DEVICE_POWER_ON,
     CONF_LOG_LEVEL,
     CONF_PASSWORD,
     CONF_USER_ID,
     CONFIG_FLOW_TIMEOUT,
+    DEFAULT_DEVICE_POWER_OFF,
+    DEFAULT_DEVICE_POWER_ON,
     DEFAULT_LOG_LEVEL,
     DEFAULT_PORT,
     DISCOVERY_TIMEOUT,
     DOMAIN,
+    MAX_DEVICE_POWER,
     LogLevelEnum,
 )
 from custom_components.see_time.lib.application.plug_management.commands.verify_credentials_command import (  # noqa: E501
@@ -203,7 +209,7 @@ class SeeTimeLightPlugConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 
 class SeeTimeLightPlugOptionsFlowHandler(config_entries.OptionsFlow):
-    """Options: the log level, and the optional control credentials that enable the on/off switch."""
+    """Options: the log level, the power of the plug itself, and the credentials that enable the on/off switch."""
 
     def __init__(self, config_entry: config_entries.ConfigEntry) -> None:
         self._config_entry = config_entry
@@ -223,12 +229,18 @@ class SeeTimeLightPlugOptionsFlowHandler(config_entries.OptionsFlow):
 
         errors: dict[str, str] = {}
         entry = self._config_entry
+        stored_credentials = (entry.data.get(CONF_PASSWORD), entry.data.get(CONF_USER_ID))
+        stored_user_id = f"{entry.data[CONF_USER_ID]:08x}" if CONF_USER_ID in entry.data else None
 
         if user_input is not None:
             data = {key: value for key, value in entry.data.items() if key not in (CONF_PASSWORD, CONF_USER_ID)}
             try:
-                credentials = parse_credentials(user_input.get(CONF_PASSWORD), user_input.get(CONF_USER_ID))
-                if credentials is not None:
+                password_raw, user_id_raw = user_input.get(CONF_PASSWORD), user_input.get(CONF_USER_ID)
+                if not password_raw and user_id_raw and user_id_raw == stored_user_id:
+                    # The form never shows the stored password: left empty with the same user ID, it is unchanged
+                    password_raw = entry.data.get(CONF_PASSWORD)
+                credentials = parse_credentials(password_raw, user_id_raw)
+                if credentials is not None and credentials != stored_credentials:
                     password, user_id = credentials
                     await verify_credentials(
                         self.hass,
@@ -237,8 +249,8 @@ class SeeTimeLightPlugOptionsFlowHandler(config_entries.OptionsFlow):
                         user_id=user_id,
                         device_id=await self.__device_id(),
                     )
-                    data[CONF_PASSWORD] = password
-                    data[CONF_USER_ID] = user_id
+                if credentials is not None:
+                    data[CONF_PASSWORD], data[CONF_USER_ID] = credentials
             except FlowError as err:
                 errors["base"] = str(err)
             except Exception:
@@ -247,7 +259,15 @@ class SeeTimeLightPlugOptionsFlowHandler(config_entries.OptionsFlow):
 
             if not errors:
                 self.hass.config_entries.async_update_entry(entry, data=data)
-                return self.async_create_entry(data={CONF_LOG_LEVEL: user_input[CONF_LOG_LEVEL]})
+                return self.async_create_entry(
+                    data={key: user_input[key] for key in (CONF_LOG_LEVEL, CONF_DEVICE_POWER_OFF, CONF_DEVICE_POWER_ON)}
+                )
+
+        power_selector = NumberSelector(
+            NumberSelectorConfig(
+                min=0, max=MAX_DEVICE_POWER, step=0.01, unit_of_measurement="W", mode=NumberSelectorMode.BOX
+            )
+        )
 
         schema = probatio.Schema(
             {
@@ -255,11 +275,20 @@ class SeeTimeLightPlugOptionsFlowHandler(config_entries.OptionsFlow):
                     CONF_LOG_LEVEL,
                     default=entry.options.get(CONF_LOG_LEVEL, DEFAULT_LOG_LEVEL),
                 ): probatio.In([option.value for option in LogLevelEnum]),
+                probatio.Optional(
+                    CONF_DEVICE_POWER_OFF,
+                    default=entry.options.get(CONF_DEVICE_POWER_OFF, DEFAULT_DEVICE_POWER_OFF),
+                ): power_selector,
+                probatio.Optional(
+                    CONF_DEVICE_POWER_ON,
+                    default=entry.options.get(CONF_DEVICE_POWER_ON, DEFAULT_DEVICE_POWER_ON),
+                ): power_selector,
                 probatio.Optional(CONF_USER_ID): str,
                 probatio.Optional(CONF_PASSWORD): str,
             }
         )
-        suggested = {CONF_USER_ID: f"{entry.data[CONF_USER_ID]:08x}"} if CONF_USER_ID in entry.data else {}
+        # After an error, show again what was entered, except the password
+        suggested = {CONF_USER_ID: stored_user_id} if user_input is None else {**user_input, CONF_PASSWORD: None}
         return self.async_show_form(
             step_id="init", data_schema=self.add_suggested_values_to_schema(schema, suggested), errors=errors
         )

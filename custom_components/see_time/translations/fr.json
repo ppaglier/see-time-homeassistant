@@ -51,16 +51,20 @@
     "step": {
       "init": {
         "title": "Options",
-        "description": "Ajoutez les identifiants de contrôle pour allumer et éteindre la prise. Laissez-les vides pour seulement lire son état.",
+        "description": "Réglez ce que la prise consomme elle-même, et ajoutez les identifiants de contrôle pour l'allumer et l'éteindre. Videz les deux identifiants pour seulement lire son état.",
         "data": {
           "log_level": "Niveau de journalisation",
+          "device_power_off": "Consommation de la prise en veille",
+          "device_power_on": "Consommation de la prise allumée",
           "user_id": "Identifiant utilisateur (optionnel)",
           "password": "Mot de passe (optionnel)"
         },
         "data_description": {
           "log_level": "Le niveau de détail des journaux de l'intégration.",
+          "device_power_off": "Ce que la prise consomme elle-même quand elle est éteinte. Utilisé par les capteurs Puissance de la prise et Consommation de la prise.",
+          "device_power_on": "Ce que la prise consomme elle-même quand elle est allumée, sans l'appareil branché.",
           "user_id": "L'identifiant utilisateur hexadécimal associé à la prise, par exemple 1a2b3c4d. Nécessaire, avec le mot de passe, pour contrôler la prise.",
-          "password": "Le mot de passe de l'appareil. Nécessaire, avec l'identifiant utilisateur, pour allumer et éteindre la prise. Laissez les deux vides pour seulement lire l'état de la prise."
+          "password": "Le mot de passe de l'appareil. Nécessaire, avec l'identifiant utilisateur, pour allumer et éteindre la prise. S'il est déjà enregistré, laissez-le vide pour le garder."
         }
       }
     },

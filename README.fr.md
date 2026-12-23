@@ -163,11 +163,19 @@ changer plus tard sans casser les entités.
   3. Validez. Home Assistant se connecte à la prise pour **vérifier** les identifiants avant de les enregistrer — cela
      ne change pas l'état de la prise. S'ils sont corrects, l'entité **interrupteur** apparaît.
 
-  Pour revenir en lecture seule, rouvrez **Configurer** et videz les deux champs.
+  Pour revenir en lecture seule, rouvrez **Configurer** et videz les deux champs. Pour changer un autre réglage, laissez
+  le **Mot de passe** vide : celui enregistré est conservé.
 </details>
 
 > Les identifiants sont stockés dans le stockage de configuration chiffré de Home Assistant, jamais dans les journaux,
 > et ne sont envoyés qu'à la prise, sur votre réseau local. Voir [Confidentialité des données](#confidentialité-des-données).
+
+### Consommation propre de la prise
+
+La prise n'indique pas ce qu'elle consomme elle-même. L'intégration utilise donc deux valeurs : 0,5 W éteinte (en
+veille) et 0,9 W allumée. Si vous en avez mesuré d'autres, indiquez-les (de 0 à 10 W) dans **Paramètres** > **Appareils
+et services** > **See-Time** > **Configurer**. Elles s'appliquent à partir de ce moment : l'énergie déjà comptée ne
+change pas.
 
 ## Entités
 
@@ -217,8 +225,9 @@ L'intégration crée un appareil par prise, nommé d'après la prise, avec ces e
   - **Unité** : W (watts)
   - **Classe d'appareil** : Power
   - **Classe d'état** : Measurement
-  - **Description** : la puissance consommée par la prise elle-même : 0,5 W éteinte, 0,9 W allumée. Ce sont des valeurs fixes,
-    pas une mesure, et elles ne sont pas incluses dans **Puissance**.
+  - **Description** : la puissance consommée par la prise elle-même : 0,5 W éteinte, 0,9 W allumée par défaut. Elle
+    n'est pas mesurée, ni incluse dans **Puissance**. Voir
+    [Consommation propre de la prise](#consommation-propre-de-la-prise).
   - **Disponibilité** : `indisponible` jusqu'à la première trame, et après 30 secondes de silence.
 </details>
 

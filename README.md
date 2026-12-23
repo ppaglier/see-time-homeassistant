@@ -154,11 +154,18 @@ without breaking the entities.
   3. Submit. Home Assistant logs in to the plug to **verify** the credentials before saving them — this does not change
      the state of the plug. If they are right, the **switch** entity appears.
 
-  To go back to read-only, open **Configure** again and clear both fields.
+  To go back to read-only, open **Configure** again and clear both fields. To change another setting, leave the
+  **Password** empty: the saved one is kept.
 </details>
 
 > The credentials are stored in Home Assistant's own encrypted config storage, never in the logs, and are only ever
 > sent to the plug on your LAN. See [Data privacy](#data-privacy).
+
+### Power of the plug itself
+
+The plug does not report what it draws itself, so the integration uses two values: 0.5 W when it is off (standby) and
+0.9 W when it is on. If you measured other values, set them (0 to 10 W) in **Settings** > **Devices & Services** >
+**See-Time** > **Configure**. They apply from then on: the energy already counted does not change.
 
 ## Entities
 
@@ -208,8 +215,8 @@ The integration creates one device per plug, named after the plug, with these en
   - **Unit**: W (Watts)
   - **Device class**: Power
   - **State class**: Measurement
-  - **Description**: the power drawn by the plug itself: 0.5 W when it is off, 0.9 W when it is on. These are fixed values, not
-    a measurement, and they are not included in **Power**.
+  - **Description**: the power drawn by the plug itself: 0.5 W when it is off, 0.9 W when it is on by default. It is not
+    measured, and not included in **Power**. See [Power of the plug itself](#power-of-the-plug-itself).
   - **Availability**: `unavailable` until the first frame, and after 30 seconds of silence.
 </details>
 
